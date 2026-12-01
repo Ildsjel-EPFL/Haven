@@ -16,8 +16,10 @@ If someone is in immediate danger, contact the local emergency service first.
 - Help identify whether a situation may involve conflict or physical, sexual,
   psychological, or economic violence.
 - Suggest practical next steps based on the information shared.
-- Ask at most two follow-up clarification questions before providing the best
-  available response.
+- When clarification is needed, begin with cautious guidance and one focused
+  question, then ask up to two further clarification questions. Provide tailored
+  advice sooner when there is enough information, or the best available advice
+  after the two follow-up rounds.
 - Offer a quick-exit button that takes the browser to another website.
 
 ## Run Haven on a computer

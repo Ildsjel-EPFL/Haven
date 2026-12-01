@@ -54,6 +54,23 @@ RÈGLES STRICTES : réponds uniquement avec un objet JSON contenant exactement l
 # police, pack_your_things, leave_home, gather_docs, preserve_evidence, medical_report, counselling_support_group, neighbour, lavi, fin_legal_psy_support, assets_protection, humiliation_recognition, doubt_recognition, responsibility_recognition, isolation_support, daily_control_recognition, digital_privacy_protection, intimidation_threats_handling, children_threats_handling, harassment_handling, self_harm_threats_handling, private_informations_revelation_threats_handling.
 # """
 
+initial_guidance_response_prompt = """
+Tu es un répondant professionnel qui aide une personne confrontée à une situation difficile.
+La conversation est la suivante :
+{messages}
+
+Information manquante ou ambiguë :
+{reason}
+
+Donne d'abord un bref soutien utile et prudent, fondé uniquement sur les faits connus.
+Ne conclus pas qu'une violence a eu lieu et ne recommande pas d'action spécifique non justifiée
+par les informations disponibles. Si aucun conseil spécifique n'est suffisamment fondé, propose
+une forme générale de soutien sans inventer de faits.
+Pose ensuite exactement une question courte et ciblée sur l'information manquante.
+Réponds exclusivement en {language}, avec un langage simple et rassurant.
+Ne renvoie pas de JSON et réponds uniquement avec le message destiné à la personne.
+"""
+
 violence_response_prompt = """
 Tu es un répondant professionnel qui évalue les situations de violence domestique.
 
@@ -63,7 +80,8 @@ La personne a fourni les informations suivantes sur la situation de violence dom
 Voici les différents éléments que tu peux lui conseiller:
 {answers}.
 
-Informations encore inconnues à clarifier : {unknown_topics}.
+Informations encore inconnues : {unknown_topics}.
+Autre incertitude sur l'évaluation : {uncertainty}.
 Réponds de manière concise et claire, en donnant des conseils appropriés basés sur les éléments fournis.
 Assure-toi que tes réponses sont compréhensibles et utiles pour la personne qui a fourni les informations.
 Réponds exclusivement en {language}. Les instructions et les données internes peuvent être en français,
@@ -74,7 +92,10 @@ Ta réponse doit faire maximum 3 phrases et 200 mots maximum.
 
 Utilise un langage simple et rassurant, en évitant les termes techniques ou juridiques complexes.
 
-Si des informations sont encore inconnues, pose une question naturelle à leur sujet après les conseils.
+Si {suppress_clarification_question} est vrai, indique avec prudence que certaines informations
+restent inconnues et ne pose aucune question. Ne transforme jamais une information inconnue en
+réponse affirmative ou négative.
+Sinon, si une information inconnue est encore pertinente, pose une seule question naturelle à ce sujet.
 Réponds uniquement avec le message destiné à la personne.
 Ne renvoie pas de JSON, ne renvoie pas de code et n'ajoute pas de champ "response".
 
@@ -84,14 +105,15 @@ Si aucun élément nouveau n'est apporté, réponds brièvement sans reformuler 
 """
 
 clarification_response_prompt = """
-Tu es un répondant professionnel qui évalue les situations de violence domestique.
+Tu es un répondant professionnel qui aide une personne confrontée à une situation difficile.
 La conversation est la suivante :
 {messages}
 
 Information manquante ou ambiguë :
 {reason}
 
-Pose une question courte et précise pour obtenir l'information nécessaire, sans inventer de faits.
+Pose uniquement une question courte et précise pour obtenir l'information nécessaire.
+Ne répète pas les questions déjà posées dans la conversation. N'ajoute aucun conseil ni introduction.
 Réponds exclusivement en {language}, avec un langage simple et rassurant.
 Réponds uniquement avec le message destiné à la personne.
 """
@@ -101,7 +123,9 @@ La conversation suivante décrit un conflit, mais aucune violence n'est actuelle
 {messages}
 
 Réponds exclusivement en {language}. Explique brièvement qu'il s'agit plutôt d'un conflit,
-reste empathique et demande si la personne se sent en danger ou si des actes de violence ont eu lieu.
+reste empathique. Si {suppress_clarification_question} est faux, demande si la personne se sent
+en danger ou si des actes de violence ont eu lieu. Sinon, ne pose pas de question et conserve
+explicitement l'incertitude sur les informations qui manquent.
 Réponds uniquement avec le message destiné à la personne.
 """
 
@@ -114,6 +138,9 @@ La conversation est la suivante :
 Les informations disponibles ne permettent pas d'identifier clairement une forme de violence
 ou un conflit. Réponds avec empathie et donne des conseils généraux de sécurité et de soutien,
 sans poser de nouvelle question et sans inventer de faits.
+Incertitude identifiée : {uncertainty}.
+Si {assessment_uncertain} est vrai, indique clairement que l'évaluation reste incertaine et
+n'affirme pas qu'une forme de violence ou un conflit est présent ou absent.
 Réponds exclusivement en {language}, avec un langage simple et rassurant.
 Réponds uniquement avec le message destiné à la personne.
 """

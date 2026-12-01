@@ -3,7 +3,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
-from evaluation.evaluation import classify_situation_node
+from evaluation.evaluation import MAX_CLARIFICATION_ATTEMPTS, classify_situation_node
 from response.response import (
     clarification_response_node,
     conflict_response_node,
@@ -19,7 +19,9 @@ def route_after_classification(state: ChatbotState) -> str:
     situation = state["situation"]
 
     if situation.needs_clarification:
-        return "clarification"
+        attempts = state.get("clarification_attempts", 0)
+        if attempts < MAX_CLARIFICATION_ATTEMPTS:
+            return "clarification"
     if situation.violence_types:
         return "conditions"
     if situation.conflict is True:

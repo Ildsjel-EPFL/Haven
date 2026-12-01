@@ -12,6 +12,7 @@ class ChatbotState(TypedDict):
     needs_clarification: NotRequired[bool]
     clarification_reason: NotRequired[str | None]
     clarification_attempts: NotRequired[int]
+    initial_guidance_sent: NotRequired[bool]
     pending_questions: NotRequired[list[str]]
 
     conditions: NotRequired[dict[str, Condition]]

@@ -34,17 +34,6 @@ def classify_situation_node(
     )
     thread_id = config["configurable"]["thread_id"]
     clarification_attempts = state.get("clarification_attempts", 0)
-    if situation.needs_clarification:
-        clarification_attempts += 1
-        if clarification_attempts > MAX_CLARIFICATION_ATTEMPTS:
-            situation = situation.model_copy(
-                update={
-                    "needs_clarification": False,
-                    "clarification_reason": None,
-                }
-            )
-    else:
-        clarification_attempts = 0
     print(f"Thread ID: {thread_id}: Situation classified: {situation}")
     return {
         "situation": situation,
