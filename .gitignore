@@ -4,4 +4,3 @@ backend/.venv/
 **/__pycache__
 .github/
 report/
-tests/
