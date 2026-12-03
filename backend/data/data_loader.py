@@ -4,24 +4,31 @@ path = r"data\Transformative Project - "
 
 def load_violence_criteria() -> pd.DataFrame:
     """
-    Load the violence criteria from the CSV file and return a DataFrame.
+    Load the violence criteria from the TSV file and return a DataFrame.
     """
-    path_conditions_violences = path + "Conditions Violences.csv"
-    return pd.read_csv(path_conditions_violences, index_col=0, encoding="utf-8-sig")
+    path_conditions_violences = path + "Conditions Violences.tsv"
+    return pd.read_csv(path_conditions_violences, index_col=0, encoding="utf-8-sig", sep="\t")
 
 def load_conditions_criteria() -> pd.DataFrame:
     """
-    Load the conditions from the CSV file and return a DataFrame.
+    Load the action conditions used for non-psychological violence types.
     """
-    path_conditions_actions = path + "Conditions Actions.csv"
-    return pd.read_csv(path_conditions_actions, index_col=0, encoding="utf-8-sig")
+    path_conditions_actions = path + "Conditions Actions.tsv"
+    return pd.read_csv(path_conditions_actions, index_col=0, encoding="utf-8-sig", sep="\t")
+
+def load_psychological_conditions_criteria() -> pd.DataFrame:
+    """
+    Load the action conditions used for psychological violence.
+    """
+    path_conditions_actions = path + "Conditions Actions.tsv"
+    return pd.read_csv(path_conditions_actions, index_col=0, encoding="utf-8-sig", sep="\t")
 
 def load_answers() -> pd.DataFrame:
     """
-    Load the answers from the CSV file and return a DataFrame.
+    Load the answers from the TSV file and return a DataFrame.
     """
-    path_reponses = path + "Réponses.csv"
-    return pd.read_csv(path_reponses, index_col=0, encoding="utf-8-sig")
+    path_reponses = path + "Réponses.tsv"
+    return pd.read_csv(path_reponses, index_col=0, encoding="utf-8-sig", sep="\t")
 
 violence_titles = ["Violence physique", "Violence sexuelle", "Violence psychologique", "Violence économique"]
 
@@ -34,6 +41,7 @@ condition_titles = [
     "Constat médical",
     "Consultation et groupes de parole",
     "Parler à une personne de confiance",
+    "Voisin",
     "Appeler le numéro pour l'aide aux victimes en Suisse (142)",
     "Soutien financier, juridique et psychologique",
     "Protéger ses avoirs",

@@ -39,6 +39,22 @@ N'invente aucune information et considère toute la conversation.
 
 RÈGLES STRICTES : réponds uniquement avec un objet JSON contenant exactement les champs définis par le schéma.
 """
+
+psychological_condition_evaluation_prompt = """
+Tu évalues une seule condition liée à la violence psychologique à partir de cette conversation :
+
+--- Début de la conversation ---
+{messages}
+--- Fin de la conversation ---
+
+Action à évaluer : {action}
+Critère applicable à cette action :
+{criterion}
+
+Détermine si cette action s'applique à la situation, sans inventer d'information.
+RÈGLES STRICTES : réponds uniquement avec un objet JSON contenant le booléen "applies".
+"""
+
 # Tu es un répondant professionnel qui évalue les situations de violence domestique.
 
 # La personne a fourni les informations suivantes sur la situation de violence domestique :

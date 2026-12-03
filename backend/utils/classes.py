@@ -86,6 +86,7 @@ class Condition(BaseModel):
         preserve_evidence (bool): Indicates if the person should preserve evidence.
         medical_report (bool): Indicates if a medical report is needed.
         counselling_support_group (bool): Indicates if the person needs counselling or support group.
+        trusted_person (bool): Indicates if the person should talk to a trusted person.
         neighbour (bool): Indicates if the person should talk to a neighbour.
         lavi (bool): Indicates if the person should contact LAVI.
         fin_legal_psy_support (bool): Indicates if the person should seek financial, legal, or psychological support.
@@ -110,6 +111,7 @@ class Condition(BaseModel):
     preserve_evidence : bool = Field(description="Indicates if the person should preserve evidence.", default=False)
     medical_report : bool = Field(description="Indicates if a medical report is needed.", default=False)
     counselling_support_group : bool = Field(description="Indicates if the person needs counselling or support group.", default=False)
+    trusted_person : bool = Field(description="Indicates if the person should talk to a trusted person.", default=False)
     neighbour : bool = Field(description="Indicates if the person should talk to a neighbour.", default=False)
     lavi : bool = Field(description="Indicates if the person should contact LAVI.", default=False)
     fin_legal_psy_support : bool = Field(description="Indicates if the person should seek financial, legal, or psychological support.", default=False)
@@ -137,6 +139,7 @@ class Condition(BaseModel):
             self.preserve_evidence,
             self.medical_report,
             self.counselling_support_group,
+            self.trusted_person,
             self.neighbour,
             self.lavi,
             self.fin_legal_psy_support,

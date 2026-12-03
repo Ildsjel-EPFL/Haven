@@ -238,7 +238,7 @@ The application has a website and a service behind it:
   keeps the conversation context in process memory, asks the language model for
   a structured assessment, selects a response path, and returns the reply.
 - **Assessment and response material**: Python models describe the assessment
-  fields and possible actions. CSV files hold the violence criteria, action
+  fields and possible actions. TSV files hold the violence criteria, action
   conditions, and written response material used to guide replies.
 - **Language model**: The backend is configured to call the
   `swiss-ai/Apertus-large` model through the EPFL RCP inference endpoint. The
@@ -260,12 +260,12 @@ only the intended product behavior.
 | `backend/utils/llm/llm_config.py` | Loads the API key and configures the hosted language model. |
 | `backend/utils/llm/llm_state.py` | Defines the information carried from one workflow step to the next. |
 | `backend/utils/llm/llm_prompts.py` | Contains the instructions for assessment, clarification, and user-facing replies. |
-| `backend/utils/llm/llm_helper.py` | Formats the conversation and turns CSV rows into prompt text or selected answer text. |
-| `backend/evaluation/evaluation.py` | Classifies the conversation and evaluates relevant action conditions. |
+| `backend/utils/llm/llm_helper.py` | Formats the conversation and turns TSV rows into prompt text or selected answer text. |
+| `backend/evaluation/evaluation.py` | Classifies the conversation and evaluates relevant action conditions, including separate PSY action checks. |
 | `backend/response/response.py` | Implements the workflow steps that ask questions or compose user-facing replies. |
 | `backend/utils/graph.py` | Connects the workflow steps and decides which path follows classification. |
-| `backend/data/data_loader.py` and `backend/data/*.csv` | Load the criteria, action-condition matrix, and answer text. |
-| `backend/tests/test_conversation_flow.py` | Tests key routing, clarification-count, uncertainty, and session-isolation behavior with mocked model calls. |
+| `backend/data/data_loader.py` and `backend/data/*.tsv` | Load the criteria, action-condition matrices, and answer text. |
+| `backend/tests/test_conversation_flow.py` | Tests routing, clarification behavior, criteria-source selection, and PSY per-action evaluation with mocked model calls. |
 
 ### One request, from browser to reply
 
@@ -349,15 +349,20 @@ conversation state.
 
 ### How violence-specific advice is selected
 
-The action selection uses three CSV datasets:
+The action selection uses three kinds of TSV data:
 
 1. **Violence criteria** describe the four violence categories. The helper adds
    each category's criteria to the situation-assessment prompt.
 2. **Action conditions** contain example circumstances for each possible
-   action, grouped by violence category. For every category returned by
-   `Situation.violence_types`, the evaluator supplies that category's
-   non-empty conditions and the full conversation to the model. The model
-   returns a `Condition` object with a Boolean value for each action.
+   action, grouped by violence category. PHY, SEX, and ECO use the original
+   `Conditions Actions.tsv` and evaluate all applicable conditions for a
+   category in one structured model request. PSY uses
+   `Conditions Actions(1).tsv`: each nonblank action criterion other than
+   `Ne peut pas arriver dans ce cas.` is evaluated in its own sequential model
+   request, with the full conversation, action name, and only that action's
+   criterion. Blank and sentinel cells are recorded as `false` without a
+   request. Each PSY request returns a single `applies` Boolean, and the results
+   are mapped by action column to the corresponding `Condition` field.
 3. **Responses** contain the written material associated with those actions.
    The helper selects the response text whose condition is `true`. If multiple
    violence types were identified, their selected text is combined before the
@@ -371,22 +376,23 @@ harassment, and interference with work. A selected condition means that its
 material is offered to the response-writing model; it does not mean that a
 human assessed or approved the action for that person.
 
-The 23 Boolean fields in `Condition` are `police`, `pack_your_things`,
+The 24 Boolean fields in `Condition` are `police`, `pack_your_things`,
 `leave_home`, `gather_docs`, `preserve_evidence`, `medical_report`,
-`counselling_support_group`, `neighbour`, `lavi`, `fin_legal_psy_support`,
-`assets_protection`, `humiliation_recognition`, `doubt_recognition`,
-`responsibility_recognition`, `isolation_support`,
+`counselling_support_group`, `trusted_person`, `neighbour`, `lavi`,
+`fin_legal_psy_support`, `assets_protection`, `humiliation_recognition`,
+`doubt_recognition`, `responsibility_recognition`, `isolation_support`,
 `daily_control_recognition`, `digital_privacy_protection`,
 `intimidation_threats_handling`, `children_threats_handling`,
 `harassment_handling`, `self_harm_threats_handling`,
 `private_informations_revelation_threats_handling`, and `prevent_work`.
-They default to `false`; the model is asked which conditions apply to the
-conversation and the active criteria.
+They default to `false`; the evaluator fills them from the active criteria.
 
-The `Condition.mask`, `condition_titles`, and CSV columns are positional
-partners: the code zips these sequences together. Maintainers must preserve
-their order and compatible lengths when editing the schema or CSV files, or
-the wrong answer text could be paired with an action.
+The `Condition.mask`, `condition_titles`, and answer TSV columns are positional
+partners when selecting response text. The non-PSY criteria helper also pairs
+action columns with titles by position. The PSY evaluator instead maps its
+action columns explicitly to `Condition` fields and validates the column set.
+Keep the action schema, mapping, titles, and TSV columns aligned when changing
+these data.
 
 The assessment schema can record children, forced marriage, and
 residence-permit concerns. However, the current action lookup is organized by
@@ -409,9 +415,11 @@ conversation, and instructions at request time.
 Each incoming message triggers one situation-classification call. A
 clarification, conflict, or general path then makes one additional response
 call. A violence path makes one condition-evaluation call for each identified
-violence type, followed by one response-writing call; these condition calls
-currently run one after another. This means a message classified as multiple
-violence types uses more model calls than a message routed to general support.
+PHY, SEX, or ECO type. For PSY, it makes one condition-evaluation call for
+each applicable action criterion. All condition calls run one after another,
+followed by one response-writing call. A message classified with several
+violence types or several applicable PSY actions therefore uses more model
+calls than a message routed to general support.
 
 The prompts have separate jobs:
 
@@ -419,8 +427,10 @@ The prompts have separate jobs:
   whole conversation, including earlier turns. It says to use `null` for
   unknown or ambiguous details and not to assume children are absent just
   because they were not mentioned.
-- **Action-condition assessment** asks which of the supplied conditions are
-  present and requests exactly the fields in the `Condition` schema.
+- **Action-condition assessment for PHY, SEX, and ECO** asks which supplied
+  conditions are present and requests the fields in the `Condition` schema.
+- **PSY action assessment** evaluates one action at a time and requests only an
+  `applies` Boolean for that action's criterion.
 - **Initial guidance and clarification** use simple language in the selected
   language. The first can combine cautious support with one question; later
   clarification prompts ask one non-repetitive question without extra advice.
@@ -472,6 +482,10 @@ need an API key or make hosted-model requests. It checks that:
 - Follow-up rounds increment and routing moves on after the configured limit.
 - A resolved clarification proceeds to advice without asking another question.
 - Two different thread identifiers do not share clarification counters.
+- The criteria loaders keep the original and PSY action TSV sources separate.
+- PSY actions receive only their own criteria; blank and sentinel cells are
+  skipped and remain false, while non-PSY evaluation stays on its single-call
+  path.
 
 These are workflow tests, not evidence that the language model classifies every
 case correctly, that all translations are accurate, or that the advice data is

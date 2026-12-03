@@ -1,11 +1,14 @@
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from langchain_core.messages import AIMessage, HumanMessage
+import pandas as pd
 
+from data import data_loader
 from evaluation import evaluation as evaluation_nodes
 from response import response as response_nodes
-from utils.classes import Situation
+from utils.classes import Condition, Situation
 from utils.graph import build_graph, route_after_classification
 from utils.llm.llm_prompts import (
     clarification_response_prompt,
@@ -38,6 +41,146 @@ def prompt_factory(captured: list[tuple[str, dict]]):
 
 
 class ConversationFlowTests(unittest.TestCase):
+    def test_action_criteria_loaders_keep_the_sources_separate(self):
+        with patch.object(data_loader.pd, "read_csv", return_value=pd.DataFrame()) as read_csv:
+            data_loader.load_conditions_criteria()
+            data_loader.load_psychological_conditions_criteria()
+
+        self.assertEqual(read_csv.call_count, 2)
+        self.assertTrue(read_csv.call_args_list[0].args[0].endswith("Conditions Actions.tsv"))
+        self.assertTrue(
+            read_csv.call_args_list[1].args[0].endswith("Conditions Actions(1).tsv")
+        )
+        for call in read_csv.call_args_list:
+            self.assertEqual(call.kwargs["sep"], "\t")
+            self.assertEqual(call.kwargs["encoding"], "utf-8-sig")
+            self.assertEqual(call.kwargs["index_col"], 0)
+
+    def test_psychological_actions_use_only_their_own_criteria(self):
+        action_names = list(evaluation_nodes.PSY_ACTION_FIELDS)
+        criteria = {
+            action: f"  only criterion for {action}  "
+            for action in action_names
+        }
+        criteria["Police"] = "   "
+        criteria["Préparer un sac"] = "  Ne peut pas arriver dans ce cas.  "
+        criteria["Empêchement de travailler"] = None
+        criteria_frame = pd.DataFrame([criteria], index=["PSY"])
+        captured = []
+
+        class FakePipeline:
+            def invoke(self, inputs):
+                captured.append(inputs)
+                return SimpleNamespace(applies=True)
+
+        class FakePrompt:
+            def __or__(self, _model):
+                return FakePipeline()
+
+        class FakeEvaluator:
+            def with_structured_output(self, schema):
+                self.schema = schema
+                return object()
+
+        evaluator = FakeEvaluator()
+        state = {"messages": [HumanMessage(content="A synthetic situation.")]}
+        with (
+            patch.object(
+                evaluation_nodes.ChatPromptTemplate,
+                "from_template",
+                return_value=FakePrompt(),
+            ),
+            patch.object(evaluation_nodes, "llm", evaluator),
+            patch.object(
+                evaluation_nodes,
+                "load_psychological_conditions_criteria",
+                return_value=criteria_frame,
+            ),
+            patch.object(
+                evaluation_nodes,
+                "condition_criteria_concatenation",
+                side_effect=AssertionError("The non-PSY criteria source was used."),
+            ),
+        ):
+            condition = evaluation_nodes.evaluate_conditions_for_violence(
+                "PSY", state, "test"
+            )
+
+        expected_actions = [
+            action
+            for action in action_names
+            if action not in (
+                "Police",
+                "Préparer un sac",
+                "Empêchement de travailler",
+            )
+        ]
+        self.assertEqual(evaluator.schema, evaluation_nodes.ActionApplicability)
+        self.assertEqual(len(captured), len(expected_actions))
+        for inputs, action in zip(captured, expected_actions):
+            self.assertEqual(set(inputs), {"messages", "action", "criterion"})
+            self.assertEqual(inputs["action"], action)
+            self.assertEqual(inputs["criterion"], f"only criterion for {action}")
+
+        self.assertFalse(condition.police)
+        self.assertFalse(condition.pack_your_things)
+        self.assertTrue(condition.leave_home)
+        self.assertTrue(condition.trusted_person)
+        self.assertTrue(condition.neighbour)
+        self.assertFalse(condition.prevent_work)
+        self.assertEqual(
+            condition.mask,
+            [False, False] + [True] * 21 + [False],
+        )
+
+    def test_non_psychological_evaluation_keeps_the_single_call_path(self):
+        captured = []
+        expected_condition = Condition(police=True)
+
+        class FakePipeline:
+            def invoke(self, inputs):
+                captured.append(inputs)
+                return expected_condition
+
+        class FakePrompt:
+            def __or__(self, _model):
+                return FakePipeline()
+
+        class FakeEvaluator:
+            def with_structured_output(self, schema):
+                self.schema = schema
+                return object()
+
+        evaluator = FakeEvaluator()
+        with (
+            patch.object(
+                evaluation_nodes.ChatPromptTemplate,
+                "from_template",
+                return_value=FakePrompt(),
+            ),
+            patch.object(evaluation_nodes, "llm", evaluator),
+            patch.object(
+                evaluation_nodes,
+                "condition_criteria_concatenation",
+                return_value="all PHY criteria",
+            ),
+            patch.object(
+                evaluation_nodes,
+                "load_psychological_conditions_criteria",
+                side_effect=AssertionError("The PSY criteria source was used."),
+            ),
+        ):
+            result = evaluation_nodes.evaluate_conditions_for_violence(
+                "PHY",
+                {"messages": [HumanMessage(content="A synthetic situation.")]},
+                "test",
+            )
+
+        self.assertIs(result, expected_condition)
+        self.assertEqual(evaluator.schema, Condition)
+        self.assertEqual(len(captured), 1)
+        self.assertEqual(captured[0]["criteria"], "all PHY criteria")
+
     def test_classification_preserves_the_followup_count_and_uncertainty(self):
         situation = Situation(
             physical_violence=True,

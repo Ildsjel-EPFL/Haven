@@ -30,7 +30,7 @@ def format_conversation(messages: Sequence[BaseMessage]) -> str:
 
 def violence_criteria_concatenation() -> str:
     """
-    Concatenates the violence criteria from the CSV file.
+    Concatenates the violence criteria from the TSV file.
     
     Returns:
         str: The concatenated violence criteria.
@@ -43,7 +43,7 @@ def violence_criteria_concatenation() -> str:
 
 def condition_criteria_concatenation(violence : str) -> str:
     """
-    Concatenates the conditions based on the situation and condition provided.
+    Concatenates the conditions for the requested violence type.
 
     Args:
         violence (str): The type of violence to concatenate conditions for.
