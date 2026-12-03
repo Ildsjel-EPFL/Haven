@@ -30,6 +30,35 @@ def load_answers() -> pd.DataFrame:
     path_reponses = path + "Réponses.tsv"
     return pd.read_csv(path_reponses, index_col=0, encoding="utf-8-sig", sep="\t")
 
+def load_approved_response_information() -> str:
+    """
+    Return all maintained user-facing information from the response data.
+    """
+    answers = load_answers()
+    if len(answers.columns) != len(condition_titles):
+        raise ValueError(
+            "The answers data columns do not match the maintained topic labels."
+        )
+
+    sections = []
+    for category, row in answers.iterrows():
+        for topic, answer in zip(condition_titles, row, strict=True):
+            if pd.isna(answer):
+                continue
+            if not isinstance(answer, str):
+                raise TypeError(
+                    f"Answer for category '{category}' and topic '{topic}' must be text."
+                )
+            answer = answer.strip()
+            if answer:
+                sections.append(
+                    f"Situation category: {category}\n"
+                    f"Topic: {topic}\n"
+                    f"Approved information:\n{answer}"
+                )
+
+    return "\n\n".join(sections)
+
 violence_titles = ["Violence physique", "Violence sexuelle", "Violence psychologique", "Violence économique"]
 
 condition_titles = [

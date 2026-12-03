@@ -1,44 +1,40 @@
-# Plan: Split PSY condition evaluation
+Implement follow-up information handling in the Haven backend.
 
-## Goal
+Before editing, inspect the current worktree and read the relevant flow, prompts, state definition, data loader, and conversation-flow tests. Preserve unrelated or pre-existing changes.
 
-For psychological violence (`PSY`) only, load action criteria from `backend/data/Transformative Project - Conditions Actions(1).tsv` and evaluate each applicable action column in its own LLM request. Keep the existing evaluation path and data source for `PHY`, `SEX`, and `ECO`.
+Goal:
+When a user asks an information-only follow-up (for example, how to contact a LAVI center), answer that question directly instead of regenerating the full violence-advice response. Continue evaluating new situation details as before, and handle messages that contain both a question and new details.
 
-## Implementation
+Implementation:
+1. Add structured intent detection for the latest user turn. Include enough recent conversation context to interpret references such as “How do I do that?”, but distinguish:
+   - situation update
+   - resource/information question
+   - both
+   - other/unclear
+   Do not classify the full conversation as though it were the latest turn.
+2. Route resource-only questions to a dedicated response path; do not rerun the violence condition/advice pipeline for those turns.
+3. Ground answers in approved, maintained project data. First inspect existing response/data files for LAVI contact information. Add or extend structured resource data only if needed. Do not invent phone numbers, locations, eligibility, or service details. If the answer depends on unavailable location or data, ask a concise clarifying question or state what is unknown.
+4. For “both” turns, preserve the normal situation-evaluation and safety flow while also answering the information request. Do not let intent routing discard a safety-relevant disclosure.
+5. Keep resource answers focused on the latest question. Avoid repeating prior advice unless requested or needed for immediate safety. Remove contradictory instructions from the violence-response prompt where directly related.
+6. Preserve conversation history, session/checkpointer behavior, language handling, and existing pending-question semantics. Follow existing project patterns; keep the change narrowly scoped.
 
-1. **Inspect the current worktree before editing.** Preserve any existing user changes. At last inspection, `data_loader.py` loaded the `(1).tsv` for every violence type; scope that source selection to `PSY` rather than leaving it as the global source.
+Likely integration points:
+- backend/utils/graph.py: graph routing
+- backend/response/response.py: response nodes
+- backend/utils/llm/llm_state.py: typed state
+- backend/utils/llm/llm_prompts.py: response instructions
+- backend/data/data_loader.py and backend/data/: approved resource data
+- backend/tests/test_conversation_flow.py: focused regression tests
 
-2. **Load the two criteria sources separately.**
-   - Keep the existing loader for the original `Conditions Actions.tsv`.
-   - Add a loader for `Conditions Actions(1).tsv`, used only for `PSY`.
-   - Keep the tab separator, UTF-8 BOM handling, and violence-code index.
-   - Confirm that the alternate file has the expected action columns.
+Tests:
+- A resource-only LAVI question gets a direct, grounded answer and does not repeat the prior violence advice.
+- A new situation disclosure still follows the existing evaluation/advice route.
+- A message containing both a resource question and new situation details handles both.
+- Missing resource/location data does not produce invented details.
+Use mocks for model calls and resource data where appropriate; tests should not depend on a live LLM.
 
-3. **Add a PSY-only per-action evaluator** in `evaluation.py`.
-   - For each action column in the `PSY` row, skip blank cells and cells whose trimmed value is `Ne peut pas arriver dans ce cas.`; record those conditions as `False` without calling the LLM.
-   - For every other cell, send the conversation, action name, and **only that cell’s criterion** to the LLM.
-   - Use a small structured-output schema containing a single boolean, such as `applies`.
-   - Make requests sequential initially to avoid overloading the inference service. Log the action and elapsed time. Let request and parsing errors surface; don’t silently substitute results.
+Run the focused backend tests:
+  cd backend
+  uv run python -m unittest tests/test_conversation_flow.py
 
-4. **Aggregate results into the existing `Condition` model** from `classes.py`.
-   - Map each TSV action column to the correct `Condition` field.
-   - Validate that the number and order of action columns match the fields used by `Condition.mask`; prefer an explicit mapping if order is not guaranteed.
-   - Return a complete `Condition` so `response.py` and answer concatenation continue to work unchanged.
-
-5. **Leave non-PSY behavior unchanged.** `PHY`, `SEX`, and `ECO` should continue using the existing criteria source and evaluation call.
-
-## Tests
-
-Add focused tests in `test_conversation_flow.py` using mocked LLM responses:
-
-- `PSY` selects the `(1).tsv`; other violence types select the existing source.
-- Each non-sentinel PSY action is evaluated with only its own criterion.
-- Blank and sentinel cells are skipped and yield `False`.
-- The returned `Condition` has the expected field values and mask order.
-- Non-PSY evaluation still follows the existing single-call path.
-
-## Validation / acceptance criteria
-
-- Run backend tests from the `backend` directory, for example `python -m unittest discover -s tests`.
-- Manually test a synthetic PSY conversation using `test.ipynb`: confirm each request contains one action criterion and note its size and duration.
-- Confirm the other violence types still use the original source and path.
+Report the files changed, behavior added, and test results. Do not commit.

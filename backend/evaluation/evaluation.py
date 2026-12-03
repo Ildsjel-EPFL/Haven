@@ -1,6 +1,8 @@
 import pandas as pd
 from time import perf_counter
+from typing import Literal
 
+from langchain_core.messages import HumanMessage
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel, Field
@@ -9,6 +11,7 @@ from utils.llm.llm_config import llm
 from utils.llm.llm_state import ChatbotState
 from utils.llm.llm_prompts import (
     situation_evaluation_prompt,
+    turn_intent_prompt,
     condition_evaluation_prompt,
     psychological_condition_evaluation_prompt,
 )
@@ -23,6 +26,15 @@ from utils.llm.llm_helper import (
 
 class ActionApplicability(BaseModel):
     applies: bool = Field(description="Whether this action applies to the situation.")
+
+class TurnIntentClassification(BaseModel):
+    intent: Literal["situation_update", "resource_question", "both", "other"] = Field(
+        description="Intent of the latest user message only."
+    )
+    resource_question: str | None = Field(
+        default=None,
+        description="A concise, self-contained version of the latest information question.",
+    )
 
 
 PSY_ACTION_FIELDS = {
@@ -53,6 +65,40 @@ PSY_ACTION_FIELDS = {
 }
 
 MAX_CLARIFICATION_ATTEMPTS = 2
+
+
+def classify_turn_intent_node(state: ChatbotState) -> dict:
+    messages = state["messages"]
+    latest_user_index = next(
+        (
+            index
+            for index in range(len(messages) - 1, -1, -1)
+            if isinstance(messages[index], HumanMessage)
+        ),
+        None,
+    )
+    if latest_user_index is None:
+        raise ValueError("Cannot classify a conversation without a user message.")
+
+    latest_user_message = messages[latest_user_index].content
+    recent_context = format_conversation(
+        messages[max(0, latest_user_index - 6):latest_user_index]
+    )
+    prompt = ChatPromptTemplate.from_template(turn_intent_prompt)
+    classifier = llm.with_structured_output(TurnIntentClassification)
+    intent = (prompt | classifier).invoke(
+        {
+            "recent_context": recent_context,
+            "latest_user_message": latest_user_message,
+        }
+    )
+    update = {"turn_intent": intent.intent}
+    if intent.intent in ("resource_question", "both"):
+        update["resource_question"] = (
+            intent.resource_question or latest_user_message
+        )
+        update["resource_context"] = recent_context
+    return update
 
 
 def classify_situation_node(

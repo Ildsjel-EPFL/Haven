@@ -14,15 +14,25 @@ from utils.llm.llm_prompts import (
     conflict_response_prompt,
     general_response_prompt,
     initial_guidance_response_prompt,
+    resource_response_prompt,
     violence_response_prompt,
 )
 from utils.llm.llm_state import ChatbotState
+from data.data_loader import load_approved_response_information
 
 
-def _response_update(content: str, questions: list[str]) -> dict:
+def _response_update(
+    content: str,
+    questions: list[str],
+    state: ChatbotState,
+) -> dict:
     return {
         "response": content,
-        "messages": [AIMessage(content=content)],
+        "messages": (
+            []
+            if state.get("turn_intent") == "both"
+            else [AIMessage(content=content)]
+        ),
         "pending_questions": questions,
     }
 
@@ -44,7 +54,7 @@ def clarification_response_node(state: ChatbotState) -> dict:
         }
     )
     print(f"Clarification response generated: {response.content}")
-    update = _response_update(response.content, ["clarification"])
+    update = _response_update(response.content, ["clarification"], state)
     update["initial_guidance_sent"] = True
     if not initial_guidance:
         update["clarification_attempts"] = (
@@ -65,7 +75,7 @@ def conflict_response_node(state: ChatbotState) -> dict:
         }
     )
     print(f"Conflict response generated: {response.content}")
-    return _response_update(response.content, [])
+    return _response_update(response.content, [], state)
 
 
 def general_response_node(state: ChatbotState) -> dict:
@@ -79,7 +89,7 @@ def general_response_node(state: ChatbotState) -> dict:
         }
     )
     print(f"General response generated: {response.content}")
-    return _response_update(response.content, [])
+    return _response_update(response.content, [], state)
 
 
 def evaluate_conditions_and_answers_node(
@@ -102,7 +112,6 @@ def evaluate_conditions_and_answers_node(
 
 def violence_response_node(state: ChatbotState) -> dict:
     print(f"Violence response node invoked. Situation violence types: {state['situation'].violence_types}")
-    suppress_question = _suppress_clarification_question(state)
     prompt = ChatPromptTemplate.from_template(violence_response_prompt)
     response = (prompt | llm).invoke(
         {
@@ -110,15 +119,33 @@ def violence_response_node(state: ChatbotState) -> dict:
             "answers": "\n\n".join(state.get("answers", {}).values()),
             "unknown_topics": _unknown_topics(state["situation"]),
             "uncertainty": state.get("clarification_reason") or "aucune",
-            "suppress_clarification_question": suppress_question,
+            "suppress_clarification_question": True,
             "language": state["language"],
         }
     )
     print(f"Violence response generated: {response.content}")
-    return _response_update(
-        response.content,
-        [] if suppress_question else _unknown_topics(state["situation"]),
+    return _response_update(response.content, [], state)
+
+
+def resource_response_node(state: ChatbotState) -> dict:
+    prompt = ChatPromptTemplate.from_template(resource_response_prompt)
+    response = (prompt | llm).invoke(
+        {
+            "recent_context": state.get("resource_context", ""),
+            "question": state["resource_question"],
+            "approved_information": load_approved_response_information(),
+            "language": state["language"],
+        }
     )
+    content = response.content.strip()
+    if state.get("turn_intent") == "both" and state.get("response"):
+        content = f"{state['response']}\n\n{content}"
+
+    print(f"Resource response generated: {response.content}")
+    return {
+        "response": content,
+        "messages": [AIMessage(content=content)],
+    }
 
 
 def _suppress_clarification_question(state: ChatbotState) -> bool:

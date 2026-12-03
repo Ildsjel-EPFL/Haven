@@ -70,6 +70,54 @@ RÈGLES STRICTES : réponds uniquement avec un objet JSON contenant le booléen 
 # police, pack_your_things, leave_home, gather_docs, preserve_evidence, medical_report, counselling_support_group, neighbour, lavi, fin_legal_psy_support, assets_protection, humiliation_recognition, doubt_recognition, responsibility_recognition, isolation_support, daily_control_recognition, digital_privacy_protection, intimidation_threats_handling, children_threats_handling, harassment_handling, self_harm_threats_handling, private_informations_revelation_threats_handling.
 # """
 
+turn_intent_prompt = """
+Classify ONLY the latest user message below. Use recent conversation context only to
+interpret references such as "How do I do that?"; do not classify earlier messages as
+new information from the latest turn.
+
+Recent context:
+{recent_context}
+
+Latest user message:
+{latest_user_message}
+
+Choose exactly one intent:
+- situation_update: new facts about the user's situation, with no information request.
+- resource_question: a first-turn or follow-up question requesting factual information
+  covered by the approved project data, without new facts about the situation.
+- both: an information question and new facts about the situation.
+- other: neither, or unclear.
+
+If there is an information question, rewrite only that question as a concise,
+self-contained question, using context to resolve references. Do not add assumptions.
+Return the structured output only.
+"""
+
+resource_response_prompt = """
+Answer only the user's latest information question.
+
+Recent conversation context, for interpreting references to information the assistant
+already gave:
+{recent_context}
+
+Latest information question:
+{question}
+
+Approved project answer data:
+{approved_information}
+
+Use recent context only to identify what the question refers to, not as evidence.
+Answer from the approved project answer data above, regardless of topic. Every factual
+statement must be supported by that data; do not rely on an earlier assistant message
+as a source of facts. Do not repeat earlier advice or answer questions the user did not
+ask. If the database does not support an answer or required details are missing,
+briefly say what is unknown and ask only for the specific detail needed. Do not add a
+generic question asking whether the user has other questions. Treat situation-category
+labels as internal source labels, not as an assessment of the user. Preserve conditions
+and uncertainty in the source material; do not present conditional recommendations as
+universal instructions. Respond concisely and exclusively in {language}.
+"""
+
 initial_guidance_response_prompt = """
 Tu es un répondant professionnel qui aide une personne confrontée à une situation difficile.
 La conversation est la suivante :
@@ -98,26 +146,21 @@ Voici les différents éléments que tu peux lui conseiller:
 
 Informations encore inconnues : {unknown_topics}.
 Autre incertitude sur l'évaluation : {uncertainty}.
-Réponds de manière concise et claire, en donnant des conseils appropriés basés sur les éléments fournis.
-Assure-toi que tes réponses sont compréhensibles et utiles pour la personne qui a fourni les informations.
+Commence par un bref soutien empathique.
+Ne donne que les conseils applicables qui sont présents dans les données ci-dessus.
+Ne pose aucune question diagnostique de suivi et ne demande aucune autre précision sur la situation.
+Préserve toute incertitude et n'invente jamais de faits, de recommandations ou de conséquences.
+Termine en demandant à la personne si elle a d'autres questions.
+Réponds de manière concise, claire et rassurante, avec un langage simple.
 Réponds exclusivement en {language}. Les instructions et les données internes peuvent être en français,
 mais le message final destiné à la personne doit être entièrement écrit dans cette langue.
-Réponds en ne donnant que des conseils, sans structurer la réponses selon les champs de situation ou de condition.
-
-Ta réponse doit faire maximum 3 phrases et 200 mots maximum.
-
-Utilise un langage simple et rassurant, en évitant les termes techniques ou juridiques complexes.
-
-Si {suppress_clarification_question} est vrai, indique avec prudence que certaines informations
-restent inconnues et ne pose aucune question. Ne transforme jamais une information inconnue en
-réponse affirmative ou négative.
-Sinon, si une information inconnue est encore pertinente, pose une seule question naturelle à ce sujet.
-Réponds uniquement avec le message destiné à la personne.
-Ne renvoie pas de JSON, ne renvoie pas de code et n'ajoute pas de champ "response".
-
+Réponds en maximum 3 phrases et 200 mots maximum.
 Réponds uniquement aux nouvelles informations apportées dans le dernier message.
 Ne répète pas les conseils déjà donnés dans la réponse précédente.
 Si aucun élément nouveau n'est apporté, réponds brièvement sans reformuler toute la réponse.
+Réponds uniquement avec le message destiné à la personne.
+Ajoute une question pour savoir si la personne a d'autres questions ou préoccupations, dans le but d'ouvrir la conversation.
+Ne renvoie pas de JSON, de code ou de champ "response".
 """
 
 clarification_response_prompt = """

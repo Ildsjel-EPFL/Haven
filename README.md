@@ -54,23 +54,38 @@ In everyday terms, the conversation follows these steps:
 1. **The person writes a message.** They can use their own words. It is best to
    leave out names, addresses, workplaces, and other details that could
    identify anyone.
-2. **Haven looks for relevant context.** The AI compares the conversation with
-   project criteria. These cover conflict and physical, sexual, psychological,
-   and economic violence. The assessment also has fields for whether children
-   are involved, forced marriage, and residence-permit concerns. Several forms
-   of violence may be identified at once.
-3. **Haven keeps uncertainty visible.** If the information is unclear, the
-   first reply is meant to offer cautious general support and ask one focused
-   question. The conversation can include up to two further clarification
-   rounds. If details remain unclear, the application should not treat an
-   unknown answer as a definite yes or no.
-4. **The application chooses a response path.** It uses a conflict response
-   when conflict is identified without a violence category, a general response
-   when neither is clear, and relevant action-and-answer material when one or
-   more violence categories are identified.
-5. **The AI writes the message.** It uses the conversation, assessment, and
-   selected written material to produce a reply in the chosen language. The
-   model generates the final wording, so the reply may still be incomplete,
+2. **Haven checks what the latest message is asking.** A structured intent
+   check looks at the latest user message and up to six recent messages to
+   resolve references such as “How do I do that?” It distinguishes new
+   situation details, an information question, both, or neither. Earlier
+   disclosures are not treated as new details in this check.
+3. **An information-only question takes a direct answer path.** This works on
+   the first turn as well as in a follow-up. Haven supplies the model with all
+   non-empty user-facing entries from the approved response table, labelled by
+   topic and situation category. The reply should answer only the question and
+   use facts from that table. If the table does not support an answer, the bot
+   should say what is unknown rather than invent details. This path does not
+   rerun the situation assessment or action/advice evaluation.
+4. **Situation details still receive the safety assessment.** For a new
+   disclosure, or a message that combines a question with new details, the
+   model assesses the full conversation against project criteria for conflict
+   and physical, sexual, psychological, and economic violence. The assessment
+   also records children, forced marriage, and residence-permit concerns.
+   Several forms of violence may be identified at once. In a combined
+   question-and-disclosure turn, Haven keeps the normal safety response and
+   adds a focused answer to the information question.
+5. **Haven keeps uncertainty visible and chooses a response path.** When no
+   violence category is identified and the situation is classified as
+   conflict, unclear information can lead to cautious support and a focused
+   clarification question. The conversation can include up to two further
+   clarification rounds. If details remain unclear, an unknown answer is not
+   treated as a definite yes or no. Conflict, general, and violence-related
+   situations use their corresponding response paths.
+6. **The AI writes the message.** It uses the conversation, assessment, and
+   selected written material to produce a reply in the chosen language. A
+   full violence-advice reply retains an invitation to ask further questions;
+   a direct information-only reply does not add that generic invitation. The
+   model generates the final wording, so replies may still be incomplete,
    inaccurate, or poorly suited to a person's circumstances.
 
 The written guidance includes topics such as immediate safety, contacting
@@ -261,11 +276,11 @@ only the intended product behavior.
 | `backend/utils/llm/llm_state.py` | Defines the information carried from one workflow step to the next. |
 | `backend/utils/llm/llm_prompts.py` | Contains the instructions for assessment, clarification, and user-facing replies. |
 | `backend/utils/llm/llm_helper.py` | Formats the conversation and turns TSV rows into prompt text or selected answer text. |
-| `backend/evaluation/evaluation.py` | Classifies the conversation and evaluates relevant action conditions, including separate PSY action checks. |
-| `backend/response/response.py` | Implements the workflow steps that ask questions or compose user-facing replies. |
-| `backend/utils/graph.py` | Connects the workflow steps and decides which path follows classification. |
-| `backend/data/data_loader.py` and `backend/data/*.tsv` | Load the criteria, action-condition matrices, and answer text. |
-| `backend/tests/test_conversation_flow.py` | Tests routing, clarification behavior, criteria-source selection, and PSY per-action evaluation with mocked model calls. |
+| `backend/evaluation/evaluation.py` | Classifies the latest turn's intent, assesses the full conversation, and evaluates action conditions, including separate PSY action checks. |
+| `backend/response/response.py` | Implements clarification, conflict, general, violence-advice, and database-backed information responses. |
+| `backend/utils/graph.py` | Connects workflow steps and routes information-only, situation, and mixed turns. |
+| `backend/data/data_loader.py` and `backend/data/*.tsv` | Load violence criteria, action-condition matrices, and all approved response information. |
+| `backend/tests/test_conversation_flow.py` | Tests intent routing, information-only and mixed turns, clarification behavior, criteria-source selection, and PSY per-action evaluation with mocked model calls. |
 
 ### One request, from browser to reply
 
@@ -279,17 +294,30 @@ only the intended product behavior.
    session identifier as its `thread_id`, and returns a `ChatResponse` with a
    single `response` string.
 3. LangGraph restores state for that thread, appends the new user message, and
-   starts at `classify_situation`. It preserves the message list and workflow
-   fields in a `MemorySaver` held in the backend process.
-4. The classifier gives the model the formatted full conversation, the
-   previous assessment, pending-question markers, and the violence criteria.
-   The model is asked for a structured `Situation`, not free-form prose.
-5. A Python router examines the returned fields and sends the workflow to a
-   clarification, violence, conflict, or general-response path.
-6. The chosen response node calls the model with a prompt for that specific
-   path. For a violence path, it first evaluates the relevant actions and
-   supplies only the selected answer material to the final response prompt.
-7. The graph adds the generated assistant message to the stored conversation.
+   starts with structured intent detection. The detector receives the latest
+   user message separately and up to six preceding messages as context, so it
+   can interpret references without treating old disclosures as new ones.
+4. If the latest turn is an information-only question, the graph bypasses
+   situation classification and action evaluation. It loads all non-empty
+   user-facing entries from `backend/data/Transformative Project - Réponses.tsv`
+   and asks the response model to answer only from that approved content. If
+   the content does not support an answer, the prompt instructs the model to
+   state what is unknown and ask only for a necessary detail.
+5. For situation updates, unclear turns, and mixed turns, the classifier gets
+   the formatted full conversation, previous assessment, pending-question
+   markers, and violence criteria. It returns a structured `Situation`, not
+   free-form prose.
+6. A Python router examines the assessment and sends the workflow to a
+   clarification, violence, conflict, or general-response path. For a
+   violence path, the backend evaluates the relevant actions and supplies
+   only selected answer material to the advice-response prompt.
+7. When a turn contains both a question and new situation details, the normal
+   assessment and safety-response path runs, then a focused information
+   response is added to it. The graph stores the combined reply as one
+   assistant message. Information-only replies do not add a generic
+   “Do you have other questions?” invitation; the full violence-advice path
+   retains that invitation.
+8. The graph stores the generated assistant message with the thread state.
    FastAPI returns the text; the browser adds it to the visible chat. If the
    request fails, the browser shows its translated generic error message.
 
@@ -319,27 +347,47 @@ do not treat each as a separate branch. The class also declares a
 `_VIOLENCE_MAP`, but the current `violence_types` property builds its result
 directly from the four Boolean fields.
 
-After classification, the router applies these rules in order:
+Before situation classification, the graph routes an information-only turn
+directly to the approved-response answer path:
 
 ```text
-if more information is needed and fewer than two follow-up questions were sent:
-    ask for clarification
-else if one or more violence types are true:
+if latest turn intent is resource_question:
+    load all non-empty approved response entries and answer from that data
+else:
+    classify the full conversation and apply the situation rules below
+```
+
+For turns that continue to situation classification, the router applies these
+rules in order:
+
+```text
+if one or more violence types are identified:
     evaluate actions for each identified type, then write a violence response
-else if conflict is exactly true:
-    write a conflict response
+else if conflict is identified:
+    if clarification is needed and fewer than two follow-up questions were sent:
+        ask for clarification
+    else:
+        write a conflict response
 else:
     write a general response
 ```
 
-The first clarification reply uses the initial-guidance prompt: it asks the
-model to give only cautious support based on known facts and one focused
-question. That initial question does not increment the follow-up counter. If
-uncertainty remains after the person's reply, the clarification-only prompt is
-used and the counter increases. The workflow allows up to two such follow-up
-rounds. Once the limit is reached, it stops asking through the clarification
-route and continues to the best available response path, while retaining the
-uncertainty in the state.
+If the intent check identifies both a resource question and new situation
+details, the normal assessment and safety response still run. Haven then adds
+a focused answer generated from the approved response data. Information-only
+turns do not enter the situation or action-evaluation pipeline.
+
+The clarification route applies only when no violence category is identified
+and conflict is identified. Its first reply uses the initial-guidance prompt:
+it asks the model to give only cautious support based on known facts and one
+focused question. That initial question does not increment the follow-up
+counter. If uncertainty remains after the person's reply, the
+clarification-only prompt is used and the counter increases. The workflow
+allows up to two such follow-up rounds. Once the limit is reached, it stops
+asking through the clarification route and provides a conflict response,
+while retaining the uncertainty in the state. If violence is identified, the
+violence response path takes precedence even when the assessment also needs
+clarification.
 
 The count, initial-guidance flag, current assessment, and message history are
 held per `thread_id`, so different session identifiers have separate workflow
@@ -356,8 +404,8 @@ The action selection uses three kinds of TSV data:
 2. **Action conditions** contain example circumstances for each possible
    action, grouped by violence category. PHY, SEX, and ECO use the original
    `Conditions Actions.tsv` and evaluate all applicable conditions for a
-   category in one structured model request. PSY uses
-   `Conditions Actions(1).tsv`: each nonblank action criterion other than
+   category in one structured model request. PSY also uses
+   `Conditions Actions.tsv`, but each nonblank action criterion other than
    `Ne peut pas arriver dans ce cas.` is evaluated in its own sequential model
    request, with the full conversation, action name, and only that action's
    criterion. Blank and sentinel cells are recorded as `false` without a
@@ -367,6 +415,17 @@ The action selection uses three kinds of TSV data:
    The helper selects the response text whose condition is `true`. If multiple
    violence types were identified, their selected text is combined before the
    final response is generated.
+
+Information questions use a separate path from violence-specific advice. That
+path loads every non-empty user-facing entry in
+`Transformative Project - Réponses.tsv`, including topics beyond LAVI and 142,
+and labels each entry with its topic and situation category. It does not infer
+which advice action applies. The information-response prompt instructs the
+model to make factual claims only when supported by this approved content and
+to say when the answer is not available. Mocked tests verify that an empty
+source reaches the response prompt as empty; they do not validate what a live
+model will answer. The generated answer can still be wrong, so this is not a
+guarantee of factual accuracy.
 
 The current action fields cover police, preparing to leave, leaving home,
 documents, evidence, medical records, counselling, trusted people or
@@ -388,10 +447,10 @@ The 24 Boolean fields in `Condition` are `police`, `pack_your_things`,
 They default to `false`; the evaluator fills them from the active criteria.
 
 The `Condition.mask`, `condition_titles`, and answer TSV columns are positional
-partners when selecting response text. The non-PSY criteria helper also pairs
-action columns with titles by position. The PSY evaluator instead maps its
-action columns explicitly to `Condition` fields and validates the column set.
-Keep the action schema, mapping, titles, and TSV columns aligned when changing
+partners when selecting response text. The non-PSY criteria helper pairs action
+columns with titles by position. The PSY evaluator instead maps its action
+columns explicitly to `Condition` fields and validates the column set. Keep
+the action schema, mapping, titles, and TSV columns aligned when changing
 these data.
 
 The assessment schema can record children, forced marriage, and
@@ -412,17 +471,25 @@ an error during startup if it is missing. There is no task-specific model
 training in this application. Instead, the code supplies the criteria, data,
 conversation, and instructions at request time.
 
-Each incoming message triggers one situation-classification call. A
-clarification, conflict, or general path then makes one additional response
-call. A violence path makes one condition-evaluation call for each identified
-PHY, SEX, or ECO type. For PSY, it makes one condition-evaluation call for
-each applicable action criterion. All condition calls run one after another,
-followed by one response-writing call. A message classified with several
-violence types or several applicable PSY actions therefore uses more model
-calls than a message routed to general support.
+Every incoming message first triggers one structured turn-intent call. An
+information-only turn then makes one information-response call and skips
+situation classification and action evaluation. Other turns make one
+situation-classification call. A clarification, conflict, or general path
+then makes one additional response call. A violence path makes one
+condition-evaluation call for each identified PHY, SEX, or ECO type. For PSY,
+it makes one condition-evaluation call for each applicable action criterion.
+All condition calls run one after another, followed by one response-writing
+call. A mixed question-and-situation turn also makes a focused information
+response call after its safety path. Multiple violence types or applicable
+PSY actions therefore use more model calls than a simple information question
+or general-support turn.
 
 The prompts have separate jobs:
 
+- **Turn intent** classifies only the latest user message as a situation
+  update, information/resource question, both, or other/unclear. It receives
+  up to six previous messages to resolve references, but does not use earlier
+  disclosures as the new turn.
 - **Situation assessment** asks for structured labels and uncertainty from the
   whole conversation, including earlier turns. It says to use `null` for
   unknown or ambiguous details and not to assume children are absent just
@@ -437,7 +504,16 @@ The prompts have separate jobs:
 - **Violence response** receives selected answer text, uncertainty, unknown
   child involvement, and the conversation. Its prompt requests a concise
   answer of at most three sentences and 200 words, and tells the model not to
-  repeat earlier advice.
+  repeat earlier advice. Violence responses begin with brief empathetic
+  support and use only applicable advice selected from the response data. They
+  preserve uncertainty, do not ask diagnostic follow-up questions, and end by
+  inviting the person to ask other questions. That closing invitation is not
+  recorded as a pending diagnostic question.
+- **Information response** receives the latest question, recent context, and
+  the complete set of approved response entries. It asks for a focused answer
+  based on that content, without repeating earlier advice or adding a generic
+  invitation to ask more questions. When the data does not support an answer,
+  the prompt asks the model to say so rather than inventing facts.
 - **Conflict and general responses** have separate instructions. The conflict
   prompt can ask whether the person feels unsafe or experienced violence; the
   general prompt gives broad support and does not ask a new question.
@@ -450,10 +526,11 @@ maintained translation of every answer.
 ### Conversation state and browser behavior
 
 The backend state is a `ChatbotState`: it contains the LangChain message
-sequence, current language, situation assessment, clarification status and
-count, pending-question markers, selected conditions and answer text, and the
-last response. LangGraph's message reducer appends messages between calls;
-the other fields hold the working results for the current conversation.
+sequence, current language, latest-turn intent and question context, situation
+assessment, clarification status and count, pending-question markers, selected
+conditions and answer text, and the last response. LangGraph's message
+reducer appends messages between calls; the other fields hold the working
+results for the current conversation.
 
 The browser stores the selected language in `localStorage` and the generated
 conversation identifier in `sessionStorage`. The chat transcript itself is
@@ -476,13 +553,25 @@ sent to the backend.
 `test_conversation_flow.py` replaces model calls with fakes so the tests do not
 need an API key or make hosted-model requests. It checks that:
 
+- Intent classification uses the latest user message and recent context.
+- The approved-response loader includes non-empty entries across topics and
+  labels them with their situation category.
+- Information-only follow-ups bypass situation and advice evaluation, while a
+  first-turn question can use approved information outside LAVI/142.
+- Mixed turns preserve the safety response and add a focused information
+  answer; empty information data is passed as empty rather than supplemented
+  by application-generated facts.
 - A classifier preserves the clarification count and an unknown child field.
 - The initial clarification supplies cautious guidance without counting as a
   follow-up round.
 - Follow-up rounds increment and routing moves on after the configured limit.
 - A resolved clarification proceeds to advice without asking another question.
+- Violence takes precedence over clarification, while conflict-only
+  situations can still be clarified.
+- Violence responses pass selected advice without creating pending questions.
 - Two different thread identifiers do not share clarification counters.
-- The criteria loaders keep the original and PSY action TSV sources separate.
+- The criteria loaders use the active action TSV; PSY actions are evaluated
+  individually while other violence categories retain their grouped call.
 - PSY actions receive only their own criteria; blank and sentinel cells are
   skipped and remain false, while non-PSY evaluation stays on its single-call
   path.
@@ -494,11 +583,13 @@ complete or current.
 Useful implementation references:
 
 - [Chat endpoint](./backend/main.py#L37)
-- [Conversation routing](./backend/utils/graph.py#L18)
-- [Situation assessment](./backend/evaluation/evaluation.py#L17)
-- [Response generation](./backend/response/response.py#L103)
+- [Latest-turn intent classification](./backend/evaluation/evaluation.py#L70)
+- [Situation assessment](./backend/evaluation/evaluation.py#L104)
+- [Conversation routing](./backend/utils/graph.py#L23)
+- [Violence response](./backend/response/response.py#L113)
+- [Information response](./backend/response/response.py#L130)
+- [Approved response information loader](./backend/data/data_loader.py#L33)
 - [Model configuration](./backend/utils/llm/llm_config.py#L17)
-- [Criteria and response data loading](./backend/data/data_loader.py#L5)
 - [Website and chat interface](./frontend/src/App.tsx#L251)
 
 Useful contributor command:

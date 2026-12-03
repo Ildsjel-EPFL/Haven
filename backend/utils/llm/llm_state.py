@@ -1,4 +1,4 @@
-from typing import Annotated, NotRequired, Sequence, TypedDict
+from typing import Annotated, Literal, NotRequired, Sequence, TypedDict
 from langchain_core.messages import BaseMessage
 from langgraph.graph.message import add_messages
 
@@ -14,6 +14,11 @@ class ChatbotState(TypedDict):
     clarification_attempts: NotRequired[int]
     initial_guidance_sent: NotRequired[bool]
     pending_questions: NotRequired[list[str]]
+    turn_intent: NotRequired[
+        Literal["situation_update", "resource_question", "both", "other"]
+    ]
+    resource_question: NotRequired[str]
+    resource_context: NotRequired[str]
 
     conditions: NotRequired[dict[str, Condition]]
     answers: NotRequired[dict[str, str]]

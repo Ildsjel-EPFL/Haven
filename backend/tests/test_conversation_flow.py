@@ -7,12 +7,14 @@ import pandas as pd
 
 from data import data_loader
 from evaluation import evaluation as evaluation_nodes
+from evaluation.evaluation import TurnIntentClassification
 from response import response as response_nodes
 from utils.classes import Condition, Situation
 from utils.graph import build_graph, route_after_classification
 from utils.llm.llm_prompts import (
     clarification_response_prompt,
     initial_guidance_response_prompt,
+    resource_response_prompt,
     violence_response_prompt,
 )
 
@@ -47,14 +49,37 @@ class ConversationFlowTests(unittest.TestCase):
             data_loader.load_psychological_conditions_criteria()
 
         self.assertEqual(read_csv.call_count, 2)
-        self.assertTrue(read_csv.call_args_list[0].args[0].endswith("Conditions Actions.tsv"))
-        self.assertTrue(
-            read_csv.call_args_list[1].args[0].endswith("Conditions Actions(1).tsv")
-        )
         for call in read_csv.call_args_list:
+            self.assertTrue(call.args[0].endswith("Conditions Actions.tsv"))
             self.assertEqual(call.kwargs["sep"], "\t")
             self.assertEqual(call.kwargs["encoding"], "utf-8-sig")
             self.assertEqual(call.kwargs["index_col"], 0)
+
+    def test_approved_response_loader_includes_all_nonempty_topics(self):
+        answers = pd.DataFrame(
+            {
+                "police": ["Use the approved police contact.", None],
+                "evidence": ["Keep relevant records.", "Use the PSY evidence guidance."],
+            },
+            index=["PHY", "PSY"],
+        )
+        with (
+            patch.object(data_loader, "load_answers", return_value=answers),
+            patch.object(
+                data_loader,
+                "condition_titles",
+                ["Police contact", "Preserving evidence"],
+            ),
+        ):
+            information = data_loader.load_approved_response_information()
+
+        self.assertIn("Topic: Police contact", information)
+        self.assertIn("Use the approved police contact.", information)
+        self.assertIn("Topic: Preserving evidence", information)
+        self.assertIn("Keep relevant records.", information)
+        self.assertIn("Situation category: PSY", information)
+        self.assertIn("Use the PSY evidence guidance.", information)
+        self.assertNotIn("Topic: Unknown", information)
 
     def test_psychological_actions_use_only_their_own_criteria(self):
         action_names = list(evaluation_nodes.PSY_ACTION_FIELDS)
@@ -227,6 +252,55 @@ class ConversationFlowTests(unittest.TestCase):
         self.assertTrue(update["situation"].needs_clarification)
         self.assertIsNone(update["situation"].children_involved)
 
+    def test_turn_intent_uses_latest_user_message_and_recent_context(self):
+        captured = []
+        state = {
+            "messages": [
+                HumanMessage(content="My partner controls my phone."),
+                AIMessage(content="You could contact the LAVI service."),
+                HumanMessage(content="How do I do that?"),
+            ],
+            "language": "English",
+        }
+
+        class FakePipeline:
+            def invoke(self, inputs):
+                captured.append(inputs)
+                return TurnIntentClassification(
+                    intent="resource_question",
+                    resource_question="How can I contact the LAVI service?",
+                )
+
+        class FakeIntentPrompt:
+            def __or__(self, _model):
+                return FakePipeline()
+
+        class FakeEvaluator:
+            def with_structured_output(self, schema):
+                self.schema = schema
+                return object()
+
+        evaluator = FakeEvaluator()
+        with (
+            patch.object(
+                evaluation_nodes.ChatPromptTemplate,
+                "from_template",
+                return_value=FakeIntentPrompt(),
+            ),
+            patch.object(evaluation_nodes, "llm", evaluator),
+        ):
+            update = evaluation_nodes.classify_turn_intent_node(state)
+
+        self.assertEqual(evaluator.schema, TurnIntentClassification)
+        self.assertEqual(update["turn_intent"], "resource_question")
+        self.assertEqual(
+            update["resource_question"],
+            "How can I contact the LAVI service?",
+        )
+        self.assertEqual(captured[0]["latest_user_message"], "How do I do that?")
+        self.assertIn("You could contact the LAVI service.", captured[0]["recent_context"])
+        self.assertNotIn("How do I do that?", captured[0]["recent_context"])
+
     def test_initial_clarification_includes_guidance_without_counting_a_round(self):
         captured = []
         state = {
@@ -286,7 +360,7 @@ class ConversationFlowTests(unittest.TestCase):
                     "initial_guidance_sent": True,
                 }
             ),
-            "clarification",
+            "conditions",
         )
         self.assertEqual(
             route_after_classification(
@@ -338,16 +412,91 @@ class ConversationFlowTests(unittest.TestCase):
         self.assertTrue(captured[0][1]["suppress_clarification_question"])
         self.assertEqual(update["pending_questions"], [])
 
+    def test_violence_takes_precedence_over_clarification_and_conflict_only_clarifies(self):
+        violence = Situation(
+            physical_violence=True,
+            conflict=True,
+            needs_clarification=True,
+            clarification_reason="Children are unknown.",
+        )
+        self.assertEqual(
+            route_after_classification(
+                {
+                    "situation": violence,
+                    "clarification_attempts": 0,
+                }
+            ),
+            "conditions",
+        )
+
+        conflict = Situation(
+            conflict=True,
+            needs_clarification=True,
+            clarification_reason="It is unclear whether violence occurred.",
+        )
+        self.assertEqual(
+            route_after_classification(
+                {
+                    "situation": conflict,
+                    "clarification_attempts": 0,
+                }
+            ),
+            "clarification",
+        )
+
+        conflict_resolved = Situation(conflict=True, needs_clarification=False)
+        self.assertEqual(
+            route_after_classification(
+                {
+                    "situation": conflict_resolved,
+                    "clarification_attempts": 2,
+                }
+            ),
+            "conflict",
+        )
+
+    def test_violence_response_uses_advice_without_diagnostic_questions(self):
+        captured = []
+        situation = Situation(
+            psychological_violence=True,
+            needs_clarification=True,
+            clarification_reason="A detail is unknown.",
+        )
+        with patch.object(
+            response_nodes.ChatPromptTemplate,
+            "from_template",
+            side_effect=prompt_factory(captured),
+        ):
+            update = response_nodes.violence_response_node(
+                {
+                    "messages": [HumanMessage(content="I am being controlled.")],
+                    "language": "English",
+                    "situation": situation,
+                    "answers": {
+                        "PSY": "## Protect your digital privacy:\nKeep your accounts secure.",
+                    },
+                    "needs_clarification": True,
+                    "clarification_reason": situation.clarification_reason,
+                }
+            )
+
+        self.assertIn("Ne donne que les conseils applicables", captured[0][0])
+        self.assertIn("Ne pose aucune question diagnostique", captured[0][0])
+        self.assertIn("Termine en demandant", captured[0][0])
+        self.assertIn("Ajoute une question pour savoir", captured[0][0])
+        self.assertIn("Protect your digital privacy", captured[0][1]["answers"])
+        self.assertTrue(captured[0][1]["suppress_clarification_question"])
+        self.assertEqual(update["pending_questions"], [])
+
     def test_session_question_counts_are_isolated_and_advice_follows_limit(self):
         captured = []
 
         def classify(_state, config):
             del config
             situation = Situation(
-                physical_violence=True,
-                children_involved=None,
+                conflict=True,
                 needs_clarification=True,
-                clarification_reason="The presence of children is unknown.",
+                clarification_reason="It is unclear whether violence occurred.",
             )
             return {
                 "situation": situation,
@@ -360,6 +509,10 @@ class ConversationFlowTests(unittest.TestCase):
             return {"conditions": {}, "answers": {}}
 
         with (
+            patch(
+                "utils.graph.classify_turn_intent_node",
+                return_value={"turn_intent": "situation_update"},
+            ),
             patch("utils.graph.classify_situation_node", new=classify),
             patch(
                 "utils.graph.evaluate_conditions_and_answers_node",
@@ -408,15 +561,277 @@ class ConversationFlowTests(unittest.TestCase):
         self.assertEqual(session_a["clarification_attempts"], 2)
         self.assertEqual(session_b.get("clarification_attempts", 0), 0)
         self.assertTrue(session_a["situation"].needs_clarification)
-        self.assertIsNone(session_a["situation"].children_involved)
+        self.assertTrue(session_a["situation"].conflict)
+
+    def test_resource_only_followup_skips_situation_and_advice_pipeline(self):
+        captured = []
+
+        class ResourcePrompt(FakePrompt):
+            def invoke(self, inputs):
+                self.captured.append((self.template, inputs))
+                return AIMessage(content="The approved contact is 142.")
+
+        def create_prompt(template):
+            return ResourcePrompt(template, captured)
+
+        with (
+            patch(
+                "utils.graph.classify_turn_intent_node",
+                return_value={
+                    "turn_intent": "resource_question",
+                    "resource_question": "How do I contact a LAVI center?",
+                    "resource_context": "The assistant mentioned LAVI.",
+                },
+            ),
+            patch(
+                "utils.graph.classify_situation_node",
+                side_effect=AssertionError("Situation evaluation should be skipped."),
+            ) as classify_situation,
+            patch(
+                "utils.graph.evaluate_conditions_and_answers_node",
+                side_effect=AssertionError("Advice evaluation should be skipped."),
+            ) as evaluate_conditions,
+            patch.object(
+                response_nodes,
+                "load_approved_response_information",
+                return_value="The approved data says to call 142.",
+            ),
+            patch.object(
+                response_nodes.ChatPromptTemplate,
+                "from_template",
+                side_effect=create_prompt,
+            ),
+        ):
+            graph = build_graph()
+            result = graph.invoke(
+                {
+                    "messages": [
+                        HumanMessage(content="My partner controls my phone."),
+                        AIMessage(content="Earlier safety advice: prepare a bag."),
+                        HumanMessage(content="How do I contact a LAVI center?"),
+                    ],
+                    "language": "English",
+                    "pending_questions": ["clarification"],
+                },
+                config={"configurable": {"thread_id": "resource-only"}},
+            )
+
+        classify_situation.assert_not_called()
+        evaluate_conditions.assert_not_called()
+        self.assertEqual(captured[0][0], resource_response_prompt)
         self.assertEqual(
-            session_a["response"],
-            "Here are options; some details remain uncertain.",
+            captured[0][1]["approved_information"],
+            "The approved data says to call 142.",
         )
-        self.assertEqual(captured[-1][0], violence_response_prompt)
-        self.assertIn("ne pose aucune question", captured[-1][0])
-        final_advice_input = captured[-1][1]
-        self.assertTrue(final_advice_input["suppress_clarification_question"])
+        self.assertEqual(result["response"], "The approved contact is 142.")
+        self.assertNotIn("prepare a bag", result["response"])
+        self.assertEqual(result["pending_questions"], ["clarification"])
+        self.assertEqual(len(result["messages"]), 4)
+
+    def test_first_turn_question_uses_non_lavi_information_from_the_database(self):
+        captured = []
+
+        class FocusedPrompt(FakePrompt):
+            def invoke(self, inputs):
+                self.captured.append((self.template, inputs))
+                return AIMessage(
+                    content="Keep relevant records in a safe place."
+                )
+
+        def create_prompt(template):
+            return FocusedPrompt(template, captured)
+
+        with (
+            patch(
+                "utils.graph.classify_turn_intent_node",
+                return_value={
+                    "turn_intent": "resource_question",
+                    "resource_question": "How can I preserve evidence?",
+                    "resource_context": "",
+                },
+            ),
+            patch(
+                "utils.graph.classify_situation_node",
+                side_effect=AssertionError("An information question needs no assessment."),
+            ) as classify_situation,
+            patch(
+                "utils.graph.evaluate_conditions_and_answers_node",
+                side_effect=AssertionError("An information question needs no advice evaluation."),
+            ) as evaluate_conditions,
+            patch.object(
+                response_nodes,
+                "load_approved_response_information",
+                return_value="Topic: Preserving evidence\nKeep relevant records safely.",
+            ),
+            patch.object(
+                response_nodes.ChatPromptTemplate,
+                "from_template",
+                side_effect=create_prompt,
+            ),
+        ):
+            graph = build_graph()
+            result = graph.invoke(
+                {
+                    "messages": [
+                        HumanMessage(content="How can I preserve evidence?")
+                    ],
+                    "language": "English",
+                },
+                config={"configurable": {"thread_id": "first-turn-question"}},
+            )
+
+        classify_situation.assert_not_called()
+        evaluate_conditions.assert_not_called()
+        self.assertIn(
+            "Topic: Preserving evidence",
+            captured[0][1]["approved_information"],
+        )
+        self.assertIn("regardless of topic", captured[0][0])
+        self.assertEqual(
+            result["response"],
+            "Keep relevant records in a safe place.",
+        )
+
+    def test_situation_update_still_runs_evaluation_and_advice_flow(self):
+        captured = []
+        situation = Situation(physical_violence=True)
+        with (
+            patch(
+                "utils.graph.classify_turn_intent_node",
+                return_value={"turn_intent": "situation_update"},
+            ),
+            patch(
+                "utils.graph.classify_situation_node",
+                return_value={"situation": situation},
+            ) as classify_situation,
+            patch(
+                "utils.graph.evaluate_conditions_and_answers_node",
+                return_value={"answers": {"PHY": "Approved safety advice."}},
+            ) as evaluate_conditions,
+            patch.object(
+                response_nodes.ChatPromptTemplate,
+                "from_template",
+                side_effect=prompt_factory(captured),
+            ),
+            patch.object(
+                response_nodes,
+                "load_approved_response_information",
+                side_effect=AssertionError("Resource data is not needed."),
+            ),
+        ):
+            graph = build_graph()
+            result = graph.invoke(
+                {
+                    "messages": [HumanMessage(content="My partner hit me today.")],
+                    "language": "English",
+                },
+                config={"configurable": {"thread_id": "situation-update"}},
+            )
+
+        classify_situation.assert_called_once()
+        evaluate_conditions.assert_called_once()
+        self.assertIn(violence_response_prompt, [template for template, _ in captured])
+        self.assertEqual(result["response"], "Here are options; some details remain uncertain.")
+
+    def test_both_intent_preserves_safety_response_and_answers_resource_question(self):
+        captured = []
+        situation = Situation(physical_violence=True)
+
+        class ContentPrompt(FakePrompt):
+            def invoke(self, inputs):
+                self.captured.append((self.template, inputs))
+                content = (
+                    "Safety response for the new disclosure."
+                    if self.template == violence_response_prompt
+                    else "Verified contact information: call 142."
+                )
+                return AIMessage(content=content)
+
+        def create_prompt(template):
+            return ContentPrompt(template, captured)
+
+        with (
+            patch(
+                "utils.graph.classify_turn_intent_node",
+                return_value={
+                    "turn_intent": "both",
+                    "resource_question": "How do I contact LAVI?",
+                    "resource_context": "",
+                },
+            ),
+            patch(
+                "utils.graph.classify_situation_node",
+                return_value={"situation": situation},
+            ),
+            patch(
+                "utils.graph.evaluate_conditions_and_answers_node",
+                return_value={"answers": {"PHY": "Approved safety advice."}},
+            ) as evaluate_conditions,
+            patch.object(
+                response_nodes.ChatPromptTemplate,
+                "from_template",
+                side_effect=create_prompt,
+            ),
+            patch.object(
+                response_nodes,
+                "load_approved_response_information",
+                return_value="Verified contact information: 142.",
+            ),
+        ):
+            graph = build_graph()
+            result = graph.invoke(
+                {
+                    "messages": [
+                        HumanMessage(
+                            content="My partner hit me today. How do I contact LAVI?"
+                        )
+                    ],
+                    "language": "English",
+                },
+                config={"configurable": {"thread_id": "both-intents"}},
+            )
+
+        evaluate_conditions.assert_called_once()
+        self.assertIn("Safety response for the new disclosure.", result["response"])
+        self.assertIn("Verified contact information: call 142.", result["response"])
+        assistant_messages = [
+            message for message in result["messages"] if isinstance(message, AIMessage)
+        ]
+        self.assertEqual(len(assistant_messages), 1)
+        self.assertEqual(assistant_messages[0].content, result["response"])
+
+    def test_empty_resource_data_is_passed_as_unknown_not_filled_in(self):
+        captured = []
+        state = {
+            "messages": [HumanMessage(content="Where is the nearest LAVI center?")],
+            "language": "English",
+            "turn_intent": "resource_question",
+            "resource_question": "Where is the nearest LAVI center?",
+        }
+        with (
+            patch.object(
+                response_nodes,
+                "load_approved_response_information",
+                return_value="",
+            ),
+            patch.object(
+                response_nodes.ChatPromptTemplate,
+                "from_template",
+                side_effect=prompt_factory(captured),
+            ),
+        ):
+            response_nodes.resource_response_node(state)
+
+        self.assertEqual(captured[0][1]["approved_information"], "")
+        self.assertIn("database does not support an", captured[0][0])
+        self.assertIn(
+            "must be supported by that data",
+            captured[0][0],
+        )
+        self.assertIn(
+            "generic question asking whether the user has other questions",
+            captured[0][0],
+        )
 
 
 if __name__ == "__main__":
