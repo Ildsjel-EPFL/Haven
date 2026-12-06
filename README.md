@@ -213,6 +213,10 @@ Open the address shown by the frontend window, normally:
 
 <http://localhost:5173>
 
+When running in a VS Code remote environment, forward the frontend port (5173).
+Vite forwards chat requests to the backend on port 8000, so the backend port
+does not need to be forwarded separately.
+
 Keep both command windows open while using Haven. To stop the application,
 close those windows or press `Ctrl+C` in each one.
 

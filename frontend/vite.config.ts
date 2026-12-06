@@ -33,6 +33,12 @@ export default defineConfig(({ mode }) => {
       host: 'localhost',
       port: 5173,
       strictPort: true,
+      proxy: {
+        '/chat': {
+          target: 'http://127.0.0.1:8000',
+          changeOrigin: true,
+        },
+      },
     },
     preview: {
       host: 'localhost',
