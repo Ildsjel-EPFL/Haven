@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import ClassVar, Dict, List, Tuple
+from typing import ClassVar, Dict, List, Tuple, Literal
 
 class Situation(BaseModel):
     """
@@ -19,8 +19,6 @@ class Situation(BaseModel):
 
         _VIOLENCE_MAP (ClassVar[dict[Tuple[bool, bool, bool, bool], str]]): A mapping of different violence combinations to their corresponding descriptions.
     """
-    # security_emergency : bool = Field(description="Indicates if there is a security emergency.")
-    # health_emergency : bool = Field(description="Indicates if there is a health emergency.")
     conflict : bool | None = Field(description="Indicates if there is a conflict situation. Use null when unknown.", default=None)
     physical_violence : bool | None = Field(description="Indicates physical violence. Use null when unknown.", default=None)
     sexual_violence : bool | None = Field(description="Indicates sexual violence. Use null when unknown.", default=None)
@@ -60,19 +58,13 @@ class Situation(BaseModel):
         Returns:
             List[str]: A list of strings describing the type of violence present in the situation.
         """
-        return [
-            violence
-            for enabled, violence in zip(
-                (
-                    self.physical_violence,
-                    self.sexual_violence,
-                    self.psychological_violence,
-                    self.economical_violence,
-                ),
-                ("PHY", "SEX", "PSY", "ECO"),
-            )
-            if enabled is True
-        ]
+        return [violence for enabled, violence in zip((
+                                                self.physical_violence,
+                                                self.sexual_violence,
+                                                self.psychological_violence,
+                                                self.economical_violence),
+                                                ("PHY", "SEX", "PSY", "ECO"),
+                                                ) if enabled is True]
 
 class Condition(BaseModel):
     """
@@ -178,3 +170,21 @@ class ChatResponse(BaseModel):
         response (str): The generated response to the chat interaction.
     """
     response: str
+
+class ActionApplicability(BaseModel):
+    """
+    Represents the applicability of a specific action in a given situation.
+    """
+    applies: bool = Field(description="Whether this action applies to the situation.")
+
+class TurnIntentClassification(BaseModel):
+    """
+    Represents the classification of the intent of a user's turn in a conversation.
+    """
+    intent: Literal["situation_update", "resource_question", "both", "other"] = Field(
+        description="Intent of the latest user message only."
+    )
+    resource_question: str | None = Field(
+        default=None,
+        description="A concise, self-contained version of the latest information question.",
+    )
