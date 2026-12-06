@@ -3,6 +3,8 @@
     "hero_title": "Sie sind nicht allein. Kostenlose und vertrauliche Unterstützung rund um die Uhr.",
     "hero_description": "Wir sind hier, um Ihnen zu helfen, Sicherheit, Ressourcen und Unterstützung zu finden. Chatten Sie jetzt mit einer Fachkraft.",
     "call_support": "Hilfetelefon anrufen",
+    "call_police": "Polizei anrufen (117)",
+    "call_ambulance": "Sanität anrufen (144)",
     "confidential_chat": "Vertraulicher Chat",
     "phone_note": "Hinweis: Normale Telefonanrufe können auf Mobilfunkrechnungen erscheinen. Nutzen Sie einen öffentlichen Anschluss, wenn Sie überwacht werden.",
     "redirection": "Weiterleitung"
@@ -29,7 +31,9 @@
     "clear_history": "Ihren Verlauf löschen"
   },
   "navigation": {
-    "support": "Unterstützung:",
+    "support": "LAVI",
+    "police": "Polizei:",
+    "ambulance": "Sanität:",
     "phone": "1-800-799-SAFE"
   },
   "document": {

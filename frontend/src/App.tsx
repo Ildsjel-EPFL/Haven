@@ -19,6 +19,21 @@ function getChatSessionId() {
   return sessionId
 }
 
+function notifySessionDeletionOnPageHide() {
+  const sessionId = sessionStorage.getItem(CHAT_SESSION_STORAGE_KEY)
+  if (!sessionId) {
+    return
+  }
+
+  const queued = navigator.sendBeacon(
+    "/chat/cleanup",
+    new Blob([sessionId], { type: "text/plain" }),
+  )
+  if (queued) {
+    sessionStorage.removeItem(CHAT_SESSION_STORAGE_KEY)
+  }
+}
+
 // export const { t, i18n } = useTranslation();
 //   const currentLang = i18n.language;
 
@@ -253,6 +268,7 @@ export default function App() {
   const [message, setMessage] = useState("")
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [isSending, setIsSending] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
   const { t, i18n } = useTranslation()
 
   useEffect(() => {
@@ -261,16 +277,69 @@ export default function App() {
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr"
   }, [i18n.language])
 
+  useEffect(() => {
+    const handlePageHide = () => {
+      notifySessionDeletionOnPageHide()
+    }
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && !sessionStorage.getItem(CHAT_SESSION_STORAGE_KEY)) {
+        setMessages([])
+        setMessage("")
+      }
+    }
+
+    window.addEventListener("pagehide", handlePageHide)
+    window.addEventListener("pageshow", handlePageShow)
+    return () => {
+      window.removeEventListener("pagehide", handlePageHide)
+      window.removeEventListener("pageshow", handlePageShow)
+    }
+  }, [])
+
   function changeLanguage(language: string) {
     void i18n.changeLanguage(language)
     localStorage.setItem("language", language)
     setMessages([])
   }
 
+  async function deleteChatSession() {
+    const sessionId = sessionStorage.getItem(CHAT_SESSION_STORAGE_KEY)
+    setIsDeleting(true)
+
+    try {
+      if (sessionId) {
+        const response = await fetch("/chat/cleanup", {
+          method: "POST",
+          headers: {
+            "Content-Type": "text/plain",
+          },
+          body: sessionId,
+        })
+
+        if (!response.ok) {
+          throw new Error(`Chat cleanup failed: ${response.status}`)
+        }
+      }
+
+      sessionStorage.removeItem(CHAT_SESSION_STORAGE_KEY)
+      setMessages([])
+      setMessage("")
+      setChatOpen(false)
+    } catch (error) {
+      console.error("Unable to delete chat session:", error)
+      setMessages((current) => [
+        ...current,
+        { role: "assistant", content: t("errors.chat_request") },
+      ])
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
   async function sendMessage() {
     const content = message.trim()
 
-    if (!content || isSending) {
+    if (!content || isSending || isDeleting) {
       return
     }
 
@@ -452,10 +521,24 @@ export default function App() {
         <div className="text-secondary font-medium items-center gap-2 text-sm sm:text-base hidden sm:flex">
           {t("navigation.support")}{" "}
           <a
-            href="tel:1-800-799-7233"
+            href="tel:142"
             className="text-primary hover:underline font-bold text-base sm:text-lg"
           >
-            {t("navigation.phone")}
+            {t("navigation.phone_142")}
+          </a>
+          {t("navigation.police")}{" "}
+          <a
+            href="tel:117"
+            className="text-primary hover:underline font-bold text-base sm:text-lg"
+          >
+            {t("navigation.phone_117")}
+          </a>
+          {t("navigation.ambulance")}{" "}
+          <a
+            href="tel:144"
+            className="text-primary hover:underline font-bold text-base sm:text-lg"
+          >
+            {t("navigation.phone_144")}
           </a>
         </div>
         <label className="text-sm text-primary">
@@ -485,15 +568,30 @@ export default function App() {
           </p>
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center w-full">
             <a
-              href="tel:1-800-799-7233"
+              href="tel:142"
               className="bg-primary text-primary-foreground w-full sm:w-auto px-6 py-4 rounded-radius font-semibold text-base sm:text-lg hover:opacity-90 flex items-center justify-center gap-3 shadow-md min-h-[56px]"
             >
               <IconPhoneCall size={24} />
               {t("landing_page.call_support")}
             </a>
+          <a
+              href="tel:117"
+              className="bg-primary text-primary-foreground w-full sm:w-auto px-6 py-4 rounded-radius font-semibold text-base sm:text-lg hover:opacity-90 flex items-center justify-center gap-3 shadow-md min-h-[56px]"
+            >
+              <IconPhoneCall size={24} />
+              {t("landing_page.call_police")}
+            </a>
+          <a
+              href="tel:144"
+              className="bg-primary text-primary-foreground w-full sm:w-auto px-6 py-4 rounded-radius font-semibold text-base sm:text-lg hover:opacity-90 flex items-center justify-center gap-3 shadow-md min-h-[56px]"
+            >
+              <IconPhoneCall size={24} />
+              {t("landing_page.call_ambulance")}
+            </a>
+
             <button
               onClick={() => setChatOpen(true)}
-              className="bg-white border-2 border-primary text-primary w-full sm:w-auto px-6 py-4 rounded-radius font-semibold text-base sm:text-lg hover:bg-primary/5 flex items-center justify-center gap-3 shadow-sm cursor-pointer min-h-[56px]"
+              className="bg-white border-2 border-primary text-primary w-full sm:w-auto px-6 py-8 rounded-radius font-semibold text-base sm:text-lg hover:bg-primary/5 flex items-center justify-center gap-3 shadow-sm cursor-pointer min-h-[56px]"
             >
               <IconMessageCircle size={24} />
               {t("landing_page.confidential_chat")}
@@ -606,6 +704,7 @@ export default function App() {
             </div>
             <button
               onClick={() => setChatOpen(false)}
+              disabled={isDeleting}
               className="hover:bg-primary-foreground/20 p-2 rounded cursor-pointer min-h-[48px] min-w-[48px] flex items-center justify-center"
             >
               <IconX size={20} />
@@ -646,6 +745,7 @@ export default function App() {
                 placeholder={t("chat.input_placeholder")}
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
+                disabled={isDeleting}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
                     void sendMessage()
@@ -658,7 +758,7 @@ export default function App() {
             </button> */}
             <button
               onClick={() => void sendMessage()}
-              disabled={isSending || !message.trim()}
+              disabled={isSending || isDeleting || !message.trim()}
               className="bg-primary text-primary-foreground px-4 rounded-md font-bold text-sm cursor-pointer min-h-[48px] disabled:opacity-50"
             >
               {isSending ? "..." : t("chat.send")}
@@ -666,10 +766,11 @@ export default function App() {
           </div>
           <div className="bg-gray-100 p-2 text-center">
             <button
-              onClick={() => setChatOpen(false)}
-              className="text-xs font-semibold text-destructive hover:underline flex items-center justify-center gap-1 w-full cursor-pointer min-h-[32px] sm:min-h-[40px]"
+              onClick={() => void deleteChatSession()}
+              disabled={isDeleting || isSending}
+              className="text-xs font-semibold text-destructive hover:underline flex items-center justify-center gap-1 w-full cursor-pointer min-h-[32px] sm:min-h-[40px] disabled:opacity-50"
             >
-              <IconAlertTriangle size={14} /> {t("chat.delete_and_close")}
+              <IconAlertTriangle size={14} /> {isDeleting ? "..." : t("chat.delete_and_close")}
             </button>
           </div>
         </div>

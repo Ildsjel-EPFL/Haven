@@ -3,6 +3,8 @@
     "hero_title": "Ju nuk jeni vetëm. Mbështetje falas dhe konfidenciale 24/7.",
     "hero_description": "Ne jemi këtu për t'ju ndihmuar të gjeni siguri, burime dhe mbështetje. Bisedoni me një profesionist(e) tani.",
     "call_support": "Telefononi linjën e ndihmës",
+    "call_police": "Telefononi policinë (117)",
+    "call_ambulance": "Telefononi ambulancën (144)",
     "confidential_chat": "Bisedë konfidenciale",
     "phone_note": "Shënim: Thirrjet standarde telefonike mund të shfaqen në faturat e celularit. Përdorni një linjë publike nëse jeni duke u monitoruar.",
     "redirection": "Ridrejtimi"
@@ -29,7 +31,9 @@
     "clear_history": "fshini historikun tuaj"
   },
   "navigation": {
-    "support": "Mbështetje:",
+    "support": "LAVI",
+    "police": "Policia:",
+    "ambulance": "Ambulanca:",
     "phone": "1-800-799-SAFE"
   },
   "document": {

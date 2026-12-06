@@ -3,6 +3,8 @@
     "hero_title": "No estás solo(a). Apoyo gratuito y confidencial las 24 horas.",
     "hero_description": "Estamos aquí para ayudarte a encontrar seguridad, recursos y apoyo. Chatea con un(a) profesional ahora mismo.",
     "call_support": "Llamar a la línea de ayuda",
+    "call_police": "Llamar a la policía (117)",
+    "call_ambulance": "Llamar a una ambulancia (144)",
     "confidential_chat": "Chat confidencial",
     "phone_note": "Nota: Las llamadas telefónicas estándar pueden aparecer en las facturas móviles. Usa una línea pública si te están vigilando.",
     "redirection": "Redirección"
@@ -29,7 +31,9 @@
     "clear_history": "borrar tu historial"
   },
   "navigation": {
-    "support": "Asistencia:",
+    "support": "LAVI",
+    "police": "Policía:",
+    "ambulance": "Ambulancia:",
     "phone": "1-800-799-SAFE"
   },
   "document": {

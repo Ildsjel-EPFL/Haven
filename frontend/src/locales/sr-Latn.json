@@ -3,6 +3,8 @@
     "hero_title": "Niste sami. Besplatna i poverljiva podrška 24/7.",
     "hero_description": "Tu smo da vam pomognemo da pronađete sigurnost, resurse i podršku. Razgovarajte sa stručnjakom odmah.",
     "call_support": "Pozovite liniju za pomoć",
+    "call_police": "Pozovite policiju (117)",
+    "call_ambulance": "Pozovite hitnu pomoć (144)",
     "confidential_chat": "Poverljivi čet",
     "phone_note": "Napomena: Standardni telefonski pozivi mogu se pojaviti na računima za mobilni telefon. Koristite javnu govornicu ili liniju ako vas nadziru.",
     "redirection": "Preusmeravanje"
@@ -29,7 +31,9 @@
     "clear_history": "obrišete svoju istoriju"
   },
   "navigation": {
-    "support": "Podrška:",
+    "support": "LAVI",
+    "police": "Policija:",
+    "ambulance": "Hitna pomoć:",
     "phone": "1-800-799-SAFE"
   },
   "document": {

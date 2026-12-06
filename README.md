@@ -105,16 +105,18 @@ traces of a conversation. In the current prototype:
 - Conversation messages are kept in the open browser page while it is running.
   The backend keeps conversation state in memory while its process is running;
   it does not use a project database for chat history.
-- Backend console output includes conversation state, generated responses,
-  assessment results, selected action conditions, and the conversation
-  identifier. Anyone with access to those logs may therefore see sensitive
-  information.
+- The backend no longer prints the conversation assessment or session
+  identifier from the chat endpoint. Logs produced before this change are not
+  erased by the application.
 - The project code does not define or guarantee how long the hosted model
   provider or an eventual production host may retain or process information.
-- Closing the chat panel only hides it. The control labelled “Delete
-  conversation and close” does not currently erase backend memory or logs.
-  Reloading the page clears the visible messages held in that page, but it does
-  not erase earlier server logs or provider-side records.
+- “Delete conversation and close” asks the backend to erase that conversation's
+  in-memory state before closing the panel. When the tab is closed or leaves the
+  page, the browser sends a best-effort deletion request. Since browsers may
+  not deliver that request (for example, after a crash or network loss), the
+  backend also expires inactive conversation state after 30 minutes, checked
+  once per minute. Restarting the backend clears its in-memory state as well.
+  These actions do not erase earlier server logs or provider-side records.
 - Quick exit redirects the current tab to YouTube; camouflage changes the
   visible page. Neither action clears browser history, network records, or
   other traces, and neither guarantees that another person cannot see the
@@ -228,9 +230,11 @@ close those windows or press `Ctrl+C` in each one.
 3. Read the reply. It may ask a question if important information is missing.
    Consider any suggestions only if they are safe and appropriate for the
    person concerned.
-4. Close the chat panel when finished. This hides the panel but does not erase
-   backend memory or logs. Use the quick-exit or camouflage controls only as
-   ways to change or leave the visible page, not as ways to erase activity.
+4. Use **Delete conversation and close** to request deletion of the backend
+   conversation state. Closing the tab also sends a best-effort deletion
+   request; if that request cannot be delivered, inactive backend state expires
+   after 30 minutes. Quick exit and camouflage change or leave the visible page
+   but cannot erase browser history, network records, or provider-side data.
 
 ### If something does not work
 
@@ -538,12 +542,16 @@ results for the current conversation.
 
 The browser stores the selected language in `localStorage` and the generated
 conversation identifier in `sessionStorage`. The chat transcript itself is
-React component state, not browser storage. Closing the chat hides it but does
-not reset its messages. Changing language clears the visible transcript but
-does not generate a new session identifier, so subsequent messages can still
-use the backend thread that contains the previous conversation. Reloading
-resets the page's visible transcript; it does not clear the backend's
-in-memory thread or console output.
+React component state, not browser storage. Closing the chat with its X button
+hides it but does not reset its messages. **Delete conversation and close**
+waits for the backend deletion to succeed before clearing the transcript,
+removing the identifier, and closing the panel. On page exit, `pagehide` sends
+a best-effort deletion request and removes the identifier if the browser queues
+it. A tab restored from the back-forward cache clears its visible transcript
+when that identifier was removed. Changing language clears the visible
+transcript but keeps the current identifier. Reloading or closing a tab may
+prevent the deletion request from reaching the backend; the 30-minute idle
+expiry is the fallback for that in-memory state.
 
 The camouflage control changes the page title, favicon, and visible content to
 a recipe page. Quick exit navigates the tab to YouTube; pressing Escape twice

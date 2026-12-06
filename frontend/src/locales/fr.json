@@ -2,7 +2,9 @@
   "landing_page": {
     "hero_title": "Vous n'êtes pas seul(e). Soutien gratuit et confidentiel 24h/24.",
     "hero_description": "Nous sommes là pour vous aider à trouver la sécurité, des ressources et du soutien. Discutez avec un(e) professionnel(le) dès maintenant.",
-    "call_support": "Appeler la ligne d'assistance",
+    "call_support": "Appeler la ligne d'assistance (142)",
+    "call_police": "Appeler la police (117)",
+    "call_ambulance": "Appeler les urgences santé (144)",
     "confidential_chat": "Chat confidentiel",
     "phone_note": "Remarque : Les appels téléphoniques standard peuvent apparaître sur les factures mobiles. Utilisez une ligne publique si vous êtes surveillé(e).",
     "redirection": "Redirection"
@@ -29,14 +31,18 @@
     "clear_history": "effacer votre historique"
   },
   "navigation": {
-    "support": "Assistance :",
-    "phone": "1-800-799-SAFE"
+    "support": "LAVI :",
+    "phone_142": "142",
+    "police": "Police :",
+    "phone_117": "117",
+    "ambulance" :"Urgences santé :",
+    "phone_144": "144"
   },
   "document": {
     "title": "Haven | Soutien en cas de crise"
   },
   "cards": {
-    "immediate_escape_plan": "Plan de Fuite Immédiat",
+    "immediate_escape_plan": "Quoi prendre si vous devez partir immédiatement",
     "immediate_escape_description": "Une liste de contrôle des documents essentiels, des clés et des médicaments à rassembler si vous devez partir rapidement.",
     "identity_document": "Pièce d'identité (Permis de conduire, Passeport)",
     "birth_certificates": "Certificats de naissance pour vous et vos enfants",

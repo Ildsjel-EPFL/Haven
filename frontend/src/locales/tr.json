@@ -3,6 +3,8 @@
     "hero_title": "Yalnız değilsiniz. 7/24 ücretsiz ve gizli destek.",
     "hero_description": "Güvenlik, kaynak ve destek bulmanıza yardımcı olmak için buradayız. Hemen bir uzmanla sohbet edin.",
     "call_support": "Destek Hattını Ara",
+    "call_police": "Polisi Ara (117)",
+    "call_ambulance": "Ambulansı Ara (144)",
     "confidential_chat": "Gizli Sohbet",
     "phone_note": "Not: Standart telefon görüşmeleri cep telefonu faturalarında görünebilir. Takip ediliyorsanız halka açık bir hat kullanın.",
     "redirection": "Yönlendiriliyor"
@@ -29,7 +31,9 @@
     "clear_history": "geçmişinizi temizleyin"
   },
   "navigation": {
-    "support": "Destek:",
+    "support": "LAVI",
+    "police": "Polis:",
+    "ambulance": "Ambulans:",
     "phone": "1-800-799-SAFE"
   },
   "document": {

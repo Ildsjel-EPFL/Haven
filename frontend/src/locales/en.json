@@ -3,6 +3,8 @@
     "hero_title": "You are not alone. Free and confidential support 24/7.",
     "hero_description": "We are here to help you find safety, resources, and support. Chat with a professional right now.",
     "call_support": "Call Support Hotline",
+    "call_police": "Call Police (117)",
+    "call_ambulance": "Call Ambulance (144)",
     "confidential_chat": "Confidential Chat",
     "phone_note": "Note: Standard phone calls may appear on mobile bills. Use a public line if you are being monitored.",
     "redirection": "Redirecting"
@@ -29,7 +31,9 @@
     "clear_history": "clear your history"
   },
   "navigation": {
-    "support": "Support:",
+    "support": "LAVI",
+    "police": "Police:",
+    "ambulance": "Ambulance:",
     "phone": "1-800-799-SAFE"
   },
   "document": {
