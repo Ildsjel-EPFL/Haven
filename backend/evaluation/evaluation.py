@@ -214,7 +214,6 @@ def evaluate_conditions_node(state: ChatbotState, config: RunnableConfig) -> Dic
     Returns:
         Dict[str, any]: A dictionary with the evaluated conditions for each violence type.
     """
-    print(f"Evaluate conditions node invoked. Situation violence types: {state['situation'].violence_types}")
     thread_id = config["configurable"]["thread_id"]
     conditions = {}
     for violence in state["situation"].violence_types:
@@ -223,5 +222,4 @@ def evaluate_conditions_node(state: ChatbotState, config: RunnableConfig) -> Dic
             state,
             thread_id,
         )
-    print(f"Thread ID: {thread_id}: Conditions evaluated for violence types: {list(conditions.keys())}")
     return {"conditions": conditions}
