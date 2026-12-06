@@ -1,6 +1,7 @@
 from langchain_core.messages import AIMessage
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableConfig
+from typing import Dict, List
 
 from evaluation.evaluation import (
     MAX_CLARIFICATION_ATTEMPTS,
@@ -21,11 +22,18 @@ from utils.llm.llm_state import ChatbotState
 from data.data_loader import load_approved_response_information
 
 
-def _response_update(
-    content: str,
-    questions: list[str],
-    state: ChatbotState,
-) -> dict:
+def _response_update(content: str, questions: List[str], state: ChatbotState) -> Dict[str, object]:
+    """
+    Updates the chatbot state with the generated response and related information.
+
+    Args:
+        content (str): The generated response content.
+        questions (List[str]): The list of pending questions.
+        state (ChatbotState): The current state of the chatbot.
+    
+    Returns:
+        Dict[str, object]: A dictionary containing the updated response and related information.
+    """
     return {
         "response": content,
         "messages": (
@@ -37,14 +45,49 @@ def _response_update(
     }
 
 
-def clarification_response_node(state: ChatbotState) -> dict:
-    print(f"Clarification response node invoked. Needs clarification: {state.get('needs_clarification', False)}")
-    initial_guidance = not state.get("initial_guidance_sent", False)
-    prompt_template = (
-        initial_guidance_response_prompt
-        if initial_guidance
-        else clarification_response_prompt
+def _unknown_topics(situation: Situation) -> List[str]:
+    """
+    Identifies unknown topics based on the current situation.
+
+    Args:
+        situation (Situation): The current situation.
+
+    Returns:
+        List[str]: A list of unknown topics.
+    """
+    topics = []
+    if situation.children_involved is None:
+        topics.append("children involved")
+    return topics
+
+def _suppress_clarification_question(state: ChatbotState) -> bool:
+    """
+    Determines whether to suppress the clarification question based on the current state of the chatbot.
+
+    Args:
+        state (ChatbotState): The current state of the chatbot.
+    
+    Returns:
+        bool: True if the clarification question should be suppressed, False otherwise.
+    """
+    return state.get("initial_guidance_sent", False) or (
+        state.get("needs_clarification", False)
+        and state.get("clarification_attempts", 0) >= MAX_CLARIFICATION_ATTEMPTS
     )
+
+def clarification_response_node(state: ChatbotState) -> Dict[str, object]:
+    """
+    Generates a response for the clarification node based on the current state of the chatbot.
+
+    Args:
+        state (ChatbotState): The current state of the chatbot.
+
+    Returns:
+        Dict[str, object]: A dictionary containing the generated response and related information.
+    """
+    initial_guidance = not state.get("initial_guidance_sent", False)
+    prompt_template = initial_guidance_response_prompt if initial_guidance else clarification_response_prompt
+
     prompt = ChatPromptTemplate.from_template(prompt_template)
     response = (prompt | llm).invoke(
         {
@@ -53,7 +96,6 @@ def clarification_response_node(state: ChatbotState) -> dict:
             "language": state["language"],
         }
     )
-    print(f"Clarification response generated: {response.content}")
     update = _response_update(response.content, ["clarification"], state)
     update["initial_guidance_sent"] = True
     if not initial_guidance:
@@ -63,8 +105,17 @@ def clarification_response_node(state: ChatbotState) -> dict:
     return update
 
 
-def conflict_response_node(state: ChatbotState) -> dict:
-    print(f"Conflict response node invoked. Situation conflict: {state['situation'].conflict}")
+
+def conflict_response_node(state: ChatbotState) -> Dict[str, object]:
+    """
+    Generates a response for the conflict node based on the current state of the chatbot.
+
+    Args:
+        state (ChatbotState): The current state of the chatbot.
+
+    Returns:
+        Dict[str, object]: A dictionary containing the generated response and related information.
+    """
     suppress_question = _suppress_clarification_question(state)
     prompt = ChatPromptTemplate.from_template(conflict_response_prompt)
     response = (prompt | llm).invoke(
@@ -74,11 +125,18 @@ def conflict_response_node(state: ChatbotState) -> dict:
             "suppress_clarification_question": suppress_question,
         }
     )
-    print(f"Conflict response generated: {response.content}")
     return _response_update(response.content, [], state)
 
+def general_response_node(state: ChatbotState) -> Dict[str, object]:
+    """
+    Generates a response for the general node based on the current state of the chatbot.
 
-def general_response_node(state: ChatbotState) -> dict:
+    Args:
+        state (ChatbotState): The current state of the chatbot.
+
+    Returns:
+        Dict[str, object]: A dictionary containing the generated response and related information.
+    """
     prompt = ChatPromptTemplate.from_template(general_response_prompt)
     response = (prompt | llm).invoke(
         {
@@ -88,15 +146,21 @@ def general_response_node(state: ChatbotState) -> dict:
             "assessment_uncertain": state.get("needs_clarification", False),
         }
     )
-    print(f"General response generated: {response.content}")
     return _response_update(response.content, [], state)
 
 
-def evaluate_conditions_and_answers_node(
-    state: ChatbotState,
-    config: RunnableConfig,
-) -> dict:
-    print(f"Evaluate conditions and answers node invoked. Situation violence types: {state['situation'].violence_types}")
+
+def evaluate_conditions_and_answers_node(state: ChatbotState, config: RunnableConfig) -> Dict[str, object]:
+    """
+    Evaluates the conditions and answers for each violence type in the current situation.
+
+    Args:
+        state (ChatbotState): The current state of the chatbot.
+        config (RunnableConfig): The configuration for the runnable.
+
+    Returns:
+        Dict[str, object]: A dictionary containing the evaluated conditions and answers.
+    """
     thread_id = config["configurable"]["thread_id"]
     situation: Situation = state["situation"]
     conditions = {}
@@ -106,12 +170,18 @@ def evaluate_conditions_and_answers_node(
         condition = evaluate_conditions_for_violence(violence, state, thread_id)
         conditions[violence] = condition
         answers[violence] = condition_answer_concatenation(violence, condition)
-    print(f"Thread ID: {thread_id}: Conditions and answers evaluated for violence types: {situation.violence_types}")
     return {"conditions": conditions, "answers": answers}
 
+def violence_response_node(state: ChatbotState) -> Dict[str, object]:
+    """
+    Generates a response for the violence node based on the current state of the chatbot.
+    
+    Args:
+        state (ChatbotState): The current state of the chatbot.
 
-def violence_response_node(state: ChatbotState) -> dict:
-    print(f"Violence response node invoked. Situation violence types: {state['situation'].violence_types}")
+    Returns:
+        Dict[str, object]: A dictionary containing the generated response and related information.
+    """
     prompt = ChatPromptTemplate.from_template(violence_response_prompt)
     response = (prompt | llm).invoke(
         {
@@ -123,11 +193,18 @@ def violence_response_node(state: ChatbotState) -> dict:
             "language": state["language"],
         }
     )
-    print(f"Violence response generated: {response.content}")
     return _response_update(response.content, [], state)
 
+def resource_response_node(state: ChatbotState) -> Dict[str, AIMessage]:
+    """
+    Generates a response for the resource node based on the current state of the chatbot.
+    
+    Args:
+        state (ChatbotState): The current state of the chatbot.
 
-def resource_response_node(state: ChatbotState) -> dict:
+    Returns:
+        Dict[str, AIMessage]: A dictionary containing the generated response and related information.
+    """
     prompt = ChatPromptTemplate.from_template(resource_response_prompt)
     response = (prompt | llm).invoke(
         {
@@ -141,22 +218,7 @@ def resource_response_node(state: ChatbotState) -> dict:
     if state.get("turn_intent") == "both" and state.get("response"):
         content = f"{state['response']}\n\n{content}"
 
-    print(f"Resource response generated: {response.content}")
     return {
         "response": content,
         "messages": [AIMessage(content=content)],
     }
-
-
-def _suppress_clarification_question(state: ChatbotState) -> bool:
-    return state.get("initial_guidance_sent", False) or (
-        state.get("needs_clarification", False)
-        and state.get("clarification_attempts", 0) >= MAX_CLARIFICATION_ATTEMPTS
-    )
-
-
-def _unknown_topics(situation: Situation) -> list[str]:
-    topics = []
-    if situation.children_involved is None:
-        topics.append("children involved")
-    return topics

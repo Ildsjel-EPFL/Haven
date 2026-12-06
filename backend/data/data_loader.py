@@ -5,6 +5,9 @@ path = r"data\Transformative Project - "
 def load_violence_criteria() -> pd.DataFrame:
     """
     Load the violence criteria from the TSV file and return a DataFrame.
+
+    Returns:
+        pd.DataFrame: A DataFrame containing the violence criteria.
     """
     path_conditions_violences = path + "Conditions Violences.tsv"
     return pd.read_csv(path_conditions_violences, index_col=0, encoding="utf-8-sig", sep="\t")
@@ -12,6 +15,9 @@ def load_violence_criteria() -> pd.DataFrame:
 def load_conditions_criteria() -> pd.DataFrame:
     """
     Load the action conditions used for non-psychological violence types.
+
+    Returns:
+        pd.DataFrame: A DataFrame containing the action conditions for non-psychological violence types
     """
     path_conditions_actions = path + "Conditions Actions.tsv"
     return pd.read_csv(path_conditions_actions, index_col=0, encoding="utf-8-sig", sep="\t")
@@ -19,6 +25,9 @@ def load_conditions_criteria() -> pd.DataFrame:
 def load_psychological_conditions_criteria() -> pd.DataFrame:
     """
     Load the action conditions used for psychological violence.
+
+    Returns:
+        pd.DataFrame: A DataFrame containing the action conditions for psychological violence.
     """
     path_conditions_actions = path + "Conditions Actions.tsv"
     return pd.read_csv(path_conditions_actions, index_col=0, encoding="utf-8-sig", sep="\t")
@@ -26,6 +35,9 @@ def load_psychological_conditions_criteria() -> pd.DataFrame:
 def load_answers() -> pd.DataFrame:
     """
     Load the answers from the TSV file and return a DataFrame.
+
+    Returns:
+        pd.DataFrame: A DataFrame containing the answers.
     """
     path_reponses = path + "Réponses.tsv"
     return pd.read_csv(path_reponses, index_col=0, encoding="utf-8-sig", sep="\t")
@@ -33,12 +45,13 @@ def load_answers() -> pd.DataFrame:
 def load_approved_response_information() -> str:
     """
     Return all maintained user-facing information from the response data.
+
+    Returns:
+        str: A string containing all maintained user-facing information from the response data.
     """
     answers = load_answers()
     if len(answers.columns) != len(condition_titles):
-        raise ValueError(
-            "The answers data columns do not match the maintained topic labels."
-        )
+        raise ValueError("The answers data columns do not match the maintained topic labels.")
 
     sections = []
     for category, row in answers.iterrows():
@@ -46,9 +59,7 @@ def load_approved_response_information() -> str:
             if pd.isna(answer):
                 continue
             if not isinstance(answer, str):
-                raise TypeError(
-                    f"Answer for category '{category}' and topic '{topic}' must be text."
-                )
+                raise TypeError(f"Answer for category '{category}' and topic '{topic}' must be text.")
             answer = answer.strip()
             if answer:
                 sections.append(
