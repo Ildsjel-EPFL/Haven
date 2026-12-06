@@ -4,7 +4,6 @@ from typing import Dict
 from langchain_core.messages import HumanMessage
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableConfig
-from pydantic import BaseModel, Field
 
 from utils.llm.llm_config import llm
 from utils.llm.llm_state import ChatbotState
@@ -57,10 +56,11 @@ def classify_turn_intent_node(state: ChatbotState) -> Dict[str, any]:
     
     Returns a dictionary with the intent and, if applicable, the resource question.
     
-    :param state: The current state of the chatbot.
-    :type state: ChatbotState
-    :return: A dictionary with the intent and, if applicable, the resource question.
-    :rtype: Dict[str, any]
+    Args:
+        state (ChatbotState): The current state of the chatbot.
+
+    Returns:
+        Dict[str, any]: A dictionary with the intent and, if applicable, the resource question.
     """
     messages = state["messages"]
     latest_user_index = next((index for index in range(len(messages) - 1, -1, -1) if isinstance(messages[index], HumanMessage)), None)
@@ -88,15 +88,15 @@ def classify_situation_node(state: ChatbotState, config: RunnableConfig) -> Dict
     Returns a dictionary with the classified situation, whether clarification is needed,
     the reason for clarification, and the number of clarification attempts.
 
-    :param state: The current state of the chatbot.
-    :type state: ChatbotState
-    :param config: The configuration for the runnable.
-    :type config: RunnableConfig
-    :return: A dictionary with the classified situation, whether clarification is needed,
-             the reason for clarification, and the number of clarification attempts.
+    Args:
+        state (ChatbotState): The current state of the chatbot.
+        config (RunnableConfig): The configuration for the runnable.
+
+    Returns:
+        Dict[str, any]: A dictionary with the classified situation, whether clarification is needed,
+                        the reason for clarification, and the number of clarification attempts.
     :rtype: Dict[str, any]
     """
-    # print(f"Classify situation node invoked. Current state: {state}")
     prompt = ChatPromptTemplate.from_template(situation_evaluation_prompt)
     evaluator_llm = llm.with_structured_output(Situation)
     situation = (prompt | evaluator_llm).invoke(
@@ -109,7 +109,6 @@ def classify_situation_node(state: ChatbotState, config: RunnableConfig) -> Dict
     )
     thread_id = config["configurable"]["thread_id"]
     clarification_attempts = state.get("clarification_attempts", 0)
-    # print(f"Thread ID: {thread_id}: Situation classified: {situation}")
     return {
         "situation": situation,
         "needs_clarification": situation.needs_clarification,
@@ -117,52 +116,51 @@ def classify_situation_node(state: ChatbotState, config: RunnableConfig) -> Dict
         "clarification_attempts": clarification_attempts,
     }
 
-def evaluate_conditions_for_violence(
-    violence: str,
-    state: ChatbotState,
-    thread_id: str,
-) -> Condition:
+def evaluate_conditions_for_violence(violence: str, state: ChatbotState, thread_id: str) -> Condition:
     """
     Evaluates all applicable actions for one violence type.
+
+    Args:
+        violence (str): The type of violence to evaluate.
+        state (ChatbotState): The current state of the chatbot.
+        thread_id (str): The unique identifier for the current conversation thread.
+
+    Returns:
+        Condition: The evaluated condition.
     """
     if violence == "PSY":
         return evaluate_psychological_conditions(state, thread_id)
 
     prompt = ChatPromptTemplate.from_template(condition_evaluation_prompt)
     evaluator_llm = llm.with_structured_output(Condition)
-    # print(f"Thread ID: {thread_id}: Evaluating conditions for violence type: {violence}")
-    
-    # start = perf_counter()
+
     criteria = condition_criteria_concatenation(violence)
-    # print("criteria:", perf_counter() - start)
-    
-    # start = perf_counter()
+
+    if violence == "PSY":
+        return evaluate_psychological_conditions(state, thread_id)
+
+    prompt = ChatPromptTemplate.from_template(condition_evaluation_prompt)
+    evaluator_llm = llm.with_structured_output(Condition)
+
+    criteria = condition_criteria_concatenation(violence)
+
     response = (prompt | evaluator_llm).invoke({
         "messages": format_conversation(state["messages"]),
         "criteria": criteria,
     })
-    # print("LLM:", perf_counter() - start)
-    # criteria = condition_criteria_concatenation(violence)
-    # print("Messages: ", state["messages"])
-    # response = (prompt | evaluator_llm).invoke(
-    #     {"messages": state["messages"],
-    #                 "criteria": criteria,
-    #             }
-    #         )
-    # print(f"Thread ID: {thread_id}: Conditions evaluated for violence type '{violence}': {response}")
     return response
 
 
 def evaluate_psychological_conditions(state: ChatbotState, thread_id: str) -> Condition:
     """
     Evaluates all applicable psychological actions for the situation.
-    
-    :param state: The current state of the chatbot.
-    :type state: ChatbotState
-    :param thread_id: The unique identifier for the current conversation thread.
-    :type thread_id: str
-    :return: The evaluated condition.
-    :rtype: Condition
+
+    Args:
+        state (ChatbotState): The current state of the chatbot.
+        thread_id (str): The unique identifier for the current conversation thread.
+
+    Returns:
+        Condition: The evaluated condition.
     """
     criteria = load_psychological_conditions_criteria()
     if "PSY" not in criteria.index:
@@ -186,7 +184,6 @@ def evaluate_psychological_conditions(state: ChatbotState, thread_id: str) -> Co
     values = {field: False for field in PSY_ACTION_FIELDS.values()}
     messages = format_conversation(state["messages"])
 
-    # print(f"Thread ID: {thread_id}: Evaluating PSY actions individually.")
     for action, criterion in action_criteria.items():
         if pd.isna(criterion):
             continue
@@ -197,20 +194,12 @@ def evaluate_psychological_conditions(state: ChatbotState, thread_id: str) -> Co
         if not criterion or criterion == "Ne peut pas arriver dans ce cas.":
             continue
 
-        # started = perf_counter()
-        result = pipeline.invoke(
-            {
+        result = pipeline.invoke({
                 "messages": messages,
                 "action": action,
-                "criterion": criterion,
-            }
-        )
-        # elapsed = perf_counter() - started
+                "criterion": criterion
+            })
         values[PSY_ACTION_FIELDS[action]] = result.applies
-        # print(
-        #     f"Thread ID: {thread_id}: PSY action '{action}' evaluated "
-        #     f"in {elapsed:.2f}s: {result.applies}"
-        # )
 
     return Condition(**values)
 
@@ -218,12 +207,12 @@ def evaluate_conditions_node(state: ChatbotState, config: RunnableConfig) -> Dic
     """
     Evaluates all applicable actions for the situation, based on the violence types present.
 
-    :param state: The current state of the chatbot.
-    :type state: ChatbotState
-    :param config: The configuration for the runnable.
-    :type config: RunnableConfig
-    :return: A dictionary with the evaluated conditions for each violence type.
-    :rtype: Dict[str, any]
+    Args:
+        state (ChatbotState): The current state of the chatbot.
+        config (RunnableConfig): The configuration for the runnable.
+
+    Returns:
+        Dict[str, any]: A dictionary with the evaluated conditions for each violence type.
     """
     print(f"Evaluate conditions node invoked. Situation violence types: {state['situation'].violence_types}")
     thread_id = config["configurable"]["thread_id"]

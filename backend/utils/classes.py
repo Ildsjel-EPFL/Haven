@@ -174,12 +174,19 @@ class ChatResponse(BaseModel):
 class ActionApplicability(BaseModel):
     """
     Represents the applicability of a specific action in a given situation.
+
+    Attributes:
+        action (str): The name of the action being evaluated.
     """
     applies: bool = Field(description="Whether this action applies to the situation.")
 
 class TurnIntentClassification(BaseModel):
     """
     Represents the classification of the intent of a user's turn in a conversation.
+
+    Attributes:
+        intent (Literal["situation_update", "resource_question", "both", "other"]): The intent of the latest user message only.
+        resource_question (str | None): A concise, self-contained version of the latest information question, if applicable.
     """
     intent: Literal["situation_update", "resource_question", "both", "other"] = Field(
         description="Intent of the latest user message only."

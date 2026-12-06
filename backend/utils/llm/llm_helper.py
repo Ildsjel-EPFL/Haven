@@ -7,13 +7,16 @@ from collections.abc import Sequence
 from utils.classes import Condition
 from data.data_loader import load_violence_criteria, violence_titles, load_conditions_criteria, load_answers, condition_titles
 
-def find_last_message(message : Annotated[BaseMessage, add_messages]) -> Tuple[BaseMessage, BaseMessage]:
-    for i in range(len(message)-1, -1, -1):
-        if isinstance(message[i], HumanMessage):
-            return message[:i], message[i]
-    return None, None
-
 def format_conversation(messages: Sequence[BaseMessage]) -> str:
+    """
+    Formats a sequence of messages into a string representation of the conversation.
+
+    Args:
+        messages (Sequence[BaseMessage]): The sequence of messages to format.
+
+    Returns:
+        str: The formatted conversation.
+    """
     formatted = []
 
     for message in messages:

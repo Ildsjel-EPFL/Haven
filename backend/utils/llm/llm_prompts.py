@@ -55,21 +55,6 @@ Détermine si cette action s'applique à la situation, sans inventer d'informati
 RÈGLES STRICTES : réponds uniquement avec un objet JSON contenant le booléen "applies".
 """
 
-# Tu es un répondant professionnel qui évalue les situations de violence domestique.
-
-# La personne a fourni les informations suivantes sur la situation de violence domestique :
-# {messages}.
-
-# Voici les critères qui doivent être pris en compte pour donner les conseils appropriés :
-# {criteria}.
-
-# Détermine quelles conditions sont présentes dans la situation. Les conditions sont des actions ou des circonstances spécifiques qui peuvent influencer la manière dont la situation est évaluée.
-
-
-# REGLES STRICTES : Réponds uniquement avec un objet JSON contenant exactement ces champs booléens :
-# police, pack_your_things, leave_home, gather_docs, preserve_evidence, medical_report, counselling_support_group, neighbour, lavi, fin_legal_psy_support, assets_protection, humiliation_recognition, doubt_recognition, responsibility_recognition, isolation_support, daily_control_recognition, digital_privacy_protection, intimidation_threats_handling, children_threats_handling, harassment_handling, self_harm_threats_handling, private_informations_revelation_threats_handling.
-# """
-
 turn_intent_prompt = """
 Classify ONLY the latest user message below. Use recent conversation context only to
 interpret references such as "How do I do that?"; do not classify earlier messages as

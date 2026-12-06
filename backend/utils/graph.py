@@ -21,12 +21,29 @@ from utils.classes import Condition, Situation
 
 
 def route_after_intent(state: ChatbotState) -> str:
+    """
+    Determines the next node in the workflow based on the intent of the latest user message.
+    
+    Args:
+        state (ChatbotState): The current state of the chatbot.
+
+    Returns:
+        str: The name of the next node in the workflow.
+    """
     if state.get("turn_intent") == "resource_question":
         return "resource"
     return "classify_situation"
 
 
 def route_after_classification(state: ChatbotState) -> str:
+    """
+    Determines the next node in the workflow based on the classified situation.
+
+    Args:
+        state (ChatbotState): The current state of the chatbot.
+    Returns:
+        str: The name of the next node in the workflow.
+    """
     situation = state["situation"]
 
     if situation.violence_types:
@@ -41,12 +58,27 @@ def route_after_classification(state: ChatbotState) -> str:
 
 
 def route_after_situation_response(state: ChatbotState) -> str:
+    """
+    Determines the next node in the workflow after responding to the situation.
+    
+    Args:
+        state (ChatbotState): The current state of the chatbot.
+
+    Returns:
+        str: The name of the next node in the workflow.
+    """
     if state.get("turn_intent") == "both":
         return "resource"
     return "end"
 
 
 def build_graph() -> CompiledStateGraph:
+    """
+    Builds and compiles the state graph for the chatbot workflow.
+
+    Returns:
+        CompiledStateGraph: The compiled state graph representing the chatbot workflow.
+    """
     workflow = StateGraph(ChatbotState)
 
     workflow.add_node("classify_turn_intent", classify_turn_intent_node)
