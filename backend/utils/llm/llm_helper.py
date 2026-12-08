@@ -59,7 +59,6 @@ def condition_criteria_concatenation(violence : str) -> str:
     for action, cond in zip(condition_titles, conditions_criteria.loc[violence]):
         if cond:
             condition_text += f"## {action}:\n{cond}\n\n"
-    print(f"Concatenated conditions for violence type '{violence}' done.")
     return condition_text.rstrip()
 
 def condition_answer_concatenation(violence: str, condition: Condition) -> str:

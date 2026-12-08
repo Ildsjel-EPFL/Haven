@@ -1,7 +1,7 @@
 {
   "landing_page": {
     "hero_title": "Vous n'êtes pas seul(e). Soutien gratuit et confidentiel 24h/24.",
-    "hero_description": "Nous sommes là pour vous aider à trouver la sécurité, des ressources et du soutien. Discutez avec un(e) professionnel(le) dès maintenant.",
+    "hero_description": "Nous sommes là pour vous aider à trouver la sécurité, des ressources et du soutien.",
     "call_support": "Appeler la ligne d'assistance (142)",
     "call_police": "Appeler la police (117)",
     "call_ambulance": "Appeler les urgences santé (144)",
@@ -62,7 +62,7 @@
     "welcome": "Bonjour. Vous êtes connecté(e) à une Intelligence Artificielle sécurisée et confidentielle. Comment pouvons-nous vous aider ?",
     "input_placeholder": "Tapez votre message...",
     "send": "Envoyer",
-    "delete_and_close": "Supprimer la conversation et fermer"
+    "delete_and_close": "Fermer la conversation pour supprimer l'historique"
   },
   "footer": {
     "reminder": "N'oubliez pas : Appuyez deux fois sur ÉCHAP ou cliquez sur QUITTER pour partir immédiatement.",
