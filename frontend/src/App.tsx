@@ -733,6 +733,20 @@ export default function App() {
                 {chatMessage.content}
               </div>
             ))}
+            {isSending && (
+              <div
+                role="status"
+                aria-live="polite"
+                aria-label={t("chat.typing")}
+                className="bg-gray-200 text-gray-800 p-3 rounded-lg rounded-tl-none w-[90%] sm:w-5/6 text-sm"
+              >
+                <span className="typing-indicator" aria-hidden="true">
+                  <span className="typing-dot" />
+                  <span className="typing-dot" />
+                  <span className="typing-dot" />
+                </span>
+              </div>
+            )}
           </div>
           <div className="p-3 bg-white border-t border-gray-200 flex gap-2">
             {/* <input

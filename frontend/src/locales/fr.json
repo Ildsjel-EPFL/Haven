@@ -62,6 +62,7 @@
     "welcome": "Bonjour. Vous êtes connecté(e) à une Intelligence Artificielle sécurisée et confidentielle. Comment pouvons-nous vous aider ?",
     "input_placeholder": "Tapez votre message...",
     "send": "Envoyer",
+    "typing": "L’assistant rédige une réponse",
     "delete_and_close": "Fermer la conversation pour supprimer l'historique"
   },
   "footer": {

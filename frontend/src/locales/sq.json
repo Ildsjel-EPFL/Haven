@@ -60,6 +60,7 @@
     "welcome": "Përshëndetje. Jeni lidhur me një Inteligjencë Artificiale të sigurt dhe konfidenciale. Si mund t'ju ndihmojmë?",
     "input_placeholder": "Shkruani mesazhin tuaj...",
     "send": "Dërgo",
+    "typing": "Asistenti po shkruan",
     "delete_and_close": "Fshini bisedën dhe mbylleni"
   },
   "footer": {

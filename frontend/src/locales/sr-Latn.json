@@ -60,6 +60,7 @@
     "welcome": "Zdravo. Povezani ste sa bezbednom i poverljivom Veštačkom Inteligencijom. Kako možemo da vam pomognemo?",
     "input_placeholder": "Upišite svoju poruku...",
     "send": "Pošalji",
+    "typing": "Asistent piše",
     "delete_and_close": "Obriši razgovor i zatvori"
   },
   "footer": {

@@ -130,7 +130,9 @@ Voici les différents éléments que tu peux lui conseiller:
 {answers}.
 
 Informations encore inconnues : {unknown_topics}.
+
 Autre incertitude sur l'évaluation : {uncertainty}.
+
 Commence par un bref soutien empathique.
 Ne donne que les conseils applicables qui sont présents dans les données ci-dessus.
 Ne pose aucune question diagnostique de suivi et ne demande aucune autre précision sur la situation.
@@ -139,13 +141,14 @@ Termine en demandant à la personne si elle a d'autres questions.
 Réponds de manière concise, claire et rassurante, avec un langage simple.
 Réponds exclusivement en {language}. Les instructions et les données internes peuvent être en français,
 mais le message final destiné à la personne doit être entièrement écrit dans cette langue.
-Réponds en maximum 3 phrases et 200 mots maximum.
 Réponds uniquement aux nouvelles informations apportées dans le dernier message.
-Ne répète pas les conseils déjà donnés dans la réponse précédente.
+Ne répète pas les conseils déjà donnés dans la réponse précédente ou dans cette réponse.
 Si aucun élément nouveau n'est apporté, réponds brièvement sans reformuler toute la réponse.
 Réponds uniquement avec le message destiné à la personne.
 Ajoute une question pour savoir si la personne a d'autres questions ou préoccupations, dans le but d'ouvrir la conversation.
 Ne renvoie pas de JSON, de code ou de champ "response".
+
+REGLES STRICTES : Réponds en maximum 4 phrases et 250 mots.
 """
 
 clarification_response_prompt = """

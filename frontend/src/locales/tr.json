@@ -60,6 +60,7 @@
     "welcome": "Merhaba. Güvenli ve gizli bir Yapay Zekaya bağlandınız. Size nasıl yardımcı olabiliriz?",
     "input_placeholder": "Mesajınızı yazın...",
     "send": "Gönder",
+    "typing": "Asistan yazıyor",
     "delete_and_close": "Sohbeti sil ve kapat"
   },
   "footer": {

@@ -60,6 +60,7 @@
     "welcome": "Hallo. Sie sind mit einer sicheren und vertraulichen Künstlichen Intelligenz verbunden. Wie können wir Ihnen helfen?",
     "input_placeholder": "Geben Sie Ihre Nachricht ein...",
     "send": "Senden",
+    "typing": "Der Assistent schreibt",
     "delete_and_close": "Gespräch löschen und schließen"
   },
   "footer": {

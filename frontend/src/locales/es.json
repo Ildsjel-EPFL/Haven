@@ -60,6 +60,7 @@
     "welcome": "Hola. Estás conectado(a) a una Inteligencia Artificial segura y confidencial. ¿Cómo podemos ayudarte?",
     "input_placeholder": "Escribe tu mensaje...",
     "send": "Enviar",
+    "typing": "El asistente está escribiendo",
     "delete_and_close": "Eliminar conversación y cerrar"
   },
   "footer": {
