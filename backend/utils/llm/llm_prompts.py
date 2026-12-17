@@ -118,6 +118,8 @@ une forme générale de soutien sans inventer de faits.
 Pose ensuite exactement une question courte et ciblée sur l'information manquante.
 Réponds exclusivement en {language}, avec un langage simple et rassurant.
 Ne renvoie pas de JSON et réponds uniquement avec le message destiné à la personne.
+
+REGLES STRICTES : Réponds en maximum 4 phrases et 250 mots.
 """
 
 violence_response_prompt = """
@@ -163,6 +165,8 @@ Pose uniquement une question courte et précise pour obtenir l'information néce
 Ne répète pas les questions déjà posées dans la conversation. N'ajoute aucun conseil ni introduction.
 Réponds exclusivement en {language}, avec un langage simple et rassurant.
 Réponds uniquement avec le message destiné à la personne.
+
+REGLES STRICTES : Réponds en maximum 4 phrases et 250 mots
 """
 
 conflict_response_prompt = """
@@ -174,6 +178,7 @@ reste empathique. Si {suppress_clarification_question} est faux, demande si la p
 en danger ou si des actes de violence ont eu lieu. Sinon, ne pose pas de question et conserve
 explicitement l'incertitude sur les informations qui manquent.
 Réponds uniquement avec le message destiné à la personne.
+REGLES STRICTES : Réponds en maximum 4 phrases et 250 mots
 """
 
 general_response_prompt = """
@@ -190,4 +195,6 @@ Si {assessment_uncertain} est vrai, indique clairement que l'évaluation reste i
 n'affirme pas qu'une forme de violence ou un conflit est présent ou absent.
 Réponds exclusivement en {language}, avec un langage simple et rassurant.
 Réponds uniquement avec le message destiné à la personne.
+
+REGLES STRICTES : Réponds en maximum 4 phrases et 250 mots
 """

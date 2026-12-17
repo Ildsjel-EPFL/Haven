@@ -717,8 +717,7 @@ export default function App() {
           </div> */}
           <div className="h-[40vh] sm:h-64 p-3 sm:p-4 bg-gray-50 flex flex-col gap-3 overflow-y-auto">
             <div className="bg-gray-200 text-gray-800 p-3 rounded-lg rounded-tl-none w-[90%] sm:w-5/6 text-sm">
-              Bonjour. Vous êtes connecté(e) à une Intelligence Artificielle sécurisée
-              et confidentielle. Comment pouvons-nous vous aider ?
+              {t("chat.welcome")}
             </div>
 
             {messages.map((chatMessage, index) => (
