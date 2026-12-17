@@ -1,0 +1,51 @@
+%%{init: {"themeVariables": {"fontSize": "22px"}, "flowchart": {"nodeSpacing": 24, "rankSpacing": 30, "padding": 10}}}%%
+flowchart LR
+    subgraph start["1. Start and thread"]
+        direction TB
+        A["Choose language and<br/>describe concern"] --> B["Send message, language,<br/>and browser session ID"]
+        B --> C["Restore this thread's<br/>in-memory conversation state"]
+    end
+
+    subgraph intent["2. Latest-turn routing"]
+        direction TB
+        D["Classify latest turn;<br/>use up to six prior messages<br/>only to resolve references"] --> E{"Information-only<br/>question?"}
+        E -->|Yes| F["Answer from maintained<br/>response information"]
+        E -->|No| G["Assess full conversation<br/>against project criteria"]
+    end
+
+    subgraph situation["3. Situation route"]
+        direction TB
+        H{"Violence category<br/>identified?"}
+        I["Evaluate applicable action<br/>conditions and select response data"]
+        J{"Conflict identified?"}
+        K{"Clarification needed<br/>and fewer than two<br/>follow-up rounds?"}
+        L["Clarification route:<br/>initial support and one question;<br/>then up to two follow-up rounds"]
+        M["Conflict pathway"]
+        N["General pathway"]
+        H -->|Yes| I
+        H -->|No| J
+        J -->|Yes| K
+        J -->|No| N
+        K -->|Yes| L
+        K -->|No| M
+    end
+
+    subgraph reply["4. Reply"]
+        direction TB
+        O["Generate the selected<br/>situation response"]
+        P{"Turn also contains an<br/>information question?"}
+        Q["Add an answer from the<br/>maintained response information"]
+        R["Return and display reply;<br/>visitor may continue"]
+        O --> P
+        P -->|Yes| Q
+        P -->|No| R
+        Q --> R
+    end
+
+    C --> D
+    G --> H
+    I --> O
+    L --> O
+    M --> O
+    N --> O
+    F --> R

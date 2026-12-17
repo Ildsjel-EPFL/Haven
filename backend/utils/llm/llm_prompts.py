@@ -119,7 +119,7 @@ Pose ensuite exactement une question courte et ciblée sur l'information manquan
 Réponds exclusivement en {language}, avec un langage simple et rassurant.
 Ne renvoie pas de JSON et réponds uniquement avec le message destiné à la personne.
 
-REGLES STRICTES : Réponds en maximum 4 phrases et 250 mots.
+REGLES STRICTES : Réponds en maximum 4 phrases et 200 mots.
 """
 
 violence_response_prompt = """
@@ -150,7 +150,7 @@ Réponds uniquement avec le message destiné à la personne.
 Ajoute une question pour savoir si la personne a d'autres questions ou préoccupations, dans le but d'ouvrir la conversation.
 Ne renvoie pas de JSON, de code ou de champ "response".
 
-REGLES STRICTES : Réponds en maximum 4 phrases et 250 mots.
+REGLES STRICTES : Réponds en maximum 4 phrases et 200 mots.
 """
 
 clarification_response_prompt = """
@@ -166,7 +166,7 @@ Ne répète pas les questions déjà posées dans la conversation. N'ajoute aucu
 Réponds exclusivement en {language}, avec un langage simple et rassurant.
 Réponds uniquement avec le message destiné à la personne.
 
-REGLES STRICTES : Réponds en maximum 4 phrases et 250 mots
+REGLES STRICTES : Réponds en maximum 4 phrases et 200 mots
 """
 
 conflict_response_prompt = """
@@ -178,7 +178,7 @@ reste empathique. Si {suppress_clarification_question} est faux, demande si la p
 en danger ou si des actes de violence ont eu lieu. Sinon, ne pose pas de question et conserve
 explicitement l'incertitude sur les informations qui manquent.
 Réponds uniquement avec le message destiné à la personne.
-REGLES STRICTES : Réponds en maximum 4 phrases et 250 mots
+REGLES STRICTES : Réponds en maximum 4 phrases et 200 mots
 """
 
 general_response_prompt = """
@@ -196,5 +196,5 @@ n'affirme pas qu'une forme de violence ou un conflit est présent ou absent.
 Réponds exclusivement en {language}, avec un langage simple et rassurant.
 Réponds uniquement avec le message destiné à la personne.
 
-REGLES STRICTES : Réponds en maximum 4 phrases et 250 mots
+REGLES STRICTES : Réponds en maximum 4 phrases et 200 mots
 """

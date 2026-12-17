@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation, Trans } from 'react-i18next'
 
-const QUICK_EXIT_URL = "https://www.youtube.com"
+const QUICK_EXIT_URL = "https://www.meteosuisse.admin.ch/#tab=forecast-map"
 const CHAT_SESSION_STORAGE_KEY = "haven-chat-session-id"
 
 function quickExit() {

@@ -1,0 +1,79 @@
+%%{init: {"themeVariables": {"fontSize": "20px"}, "flowchart": {"nodeSpacing": 24, "rankSpacing": 30, "padding": 10}}}%%
+flowchart LR
+    subgraph web["1. Website and visitor"]
+        direction TB
+        A["Open Haven and choose<br/>one of 13 languages"]
+        B["Enter or continue a chat"]
+        X["Quick exit or<br/>camouflage view"]
+        A --> B
+        A --> X
+    end
+
+    subgraph request["2. Request and thread state"]
+        direction TB
+        C["Send message, language,<br/>and browser-generated session ID"]
+        D["FastAPI validates request<br/>and maps language"]
+        E["LangGraph restores state<br/>using the ID as thread_id"]
+        F["Conversation state stays in<br/>process memory; distinct IDs<br/>have separate thread state"]
+        C --> D --> E --> F
+    end
+
+    subgraph intent["3. Latest-turn routing"]
+        direction TB
+        G["Apertus-large via EPFL RCP<br/>classifies the latest message;<br/>up to six earlier messages<br/>only resolve references"]
+        H{"Information-only<br/>question?"}
+        I["Answer from maintained<br/>information in Réponses.tsv"]
+        J["Assess full conversation<br/>against the violence criteria"]
+        G --> H
+        H -->|Yes| I
+        H -->|No: situation, unclear,<br/>or mixed turn| J
+    end
+
+    subgraph assessment["4. Situation and action assessment"]
+        direction TB
+        K{"Violence category<br/>identified?"}
+        L["Evaluate applicable action<br/>conditions for each category;<br/>select matching response data"]
+        M{"Conflict identified?"}
+        N{"Clarification needed and<br/>fewer than two follow-up rounds?"}
+        O["Clarification response:<br/>cautious initial support and<br/>one focused question, then up<br/>to two further follow-ups"]
+        P["Generate conflict response"]
+        Q["Generate general response"]
+        J --> K
+        K -->|Yes| L
+        K -->|No| M
+        M -->|Yes| N
+        M -->|No| Q
+        N -->|Yes| O
+        N -->|No| P
+    end
+
+    subgraph reply["5. Response"]
+        direction TB
+        R["Generate violence response<br/>in the selected language"]
+        S{"Original turn also contained<br/>an information question?"}
+        T["Answer the additional question<br/>from Réponses.tsv"]
+        U["Combine situation response<br/>and information answer"]
+        V["Return and display one reply;<br/>visitor may continue the thread"]
+        R --> S
+        S -->|Yes| T --> U --> V
+        S -->|No| V
+    end
+
+    PRIV["The browser-generated thread ID is not an authenticated identity. Explicit deletion and a 30-minute idle expiry clear Haven's in-memory state; page-exit deletion is best-effort, and restart clears all threads."]
+    SAFETY["No dedicated emergency-priority route exists in the current workflow; verify safety-critical routing before real-world deployment."]
+    EXT["Earlier host logs and provider or infrastructure retention are not erased by thread deletion and require separate review."]
+
+    B --> C
+    F --> G
+    L --> R
+    O --> S
+    P --> S
+    Q --> S
+    I --> V
+    V -. "Visitor replies; same thread continues" .-> B
+    C -. "Operational boundary" .-> PRIV
+    G -. "Service boundary" .-> EXT
+    J -. "Safety limitation" .-> SAFETY
+
+    classDef note fill:#fff8e6,stroke:#9a6b00;
+    class PRIV,SAFETY,EXT note;

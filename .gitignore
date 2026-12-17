@@ -3,4 +3,5 @@ frontend/node_modules/
 backend/.venv/
 **/__pycache__
 .github/
-report/
+update.md
+**.tex

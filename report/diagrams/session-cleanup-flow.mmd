@@ -1,0 +1,30 @@
+%%{init: {"themeVariables": {"fontSize": "18px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 24, "padding": 10}}}%%
+flowchart LR
+    subgraph browser["Browser"]
+        direction TB
+        A["Delete conversation<br/>control"]
+        B["Close tab or<br/>leave the page"]
+        C["pagehide sends a<br/>best-effort beacon"]
+        B --> C
+    end
+
+    subgraph backend["Haven backend"]
+        direction TB
+        D["POST /chat/cleanup<br/>with the session ID"]
+        E["Delete the thread from<br/>LangGraph's memory store"]
+        F["Haven's thread state<br/>is removed"]
+        G["Idle sweep: delete after<br/>30 minutes; runs each minute"]
+        H["Backend restart clears<br/>in-memory threads"]
+        D --> E --> F
+        G --> E
+        H --> F
+    end
+
+    A --> D
+    C --> D
+
+    NOTE["Not erased by these mechanisms:<br/>earlier host logs, model-provider records,<br/>or other infrastructure records"]
+    F -. "Separate retention controls required" .-> NOTE
+
+    classDef note fill:#fff8e6,stroke:#9a6b00;
+    class NOTE note;
