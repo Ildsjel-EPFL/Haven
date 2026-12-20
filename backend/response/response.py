@@ -17,6 +17,7 @@ from utils.llm.llm_prompts import (
     initial_guidance_response_prompt,
     resource_response_prompt,
     violence_response_prompt,
+    police_no_residential_permit_response_prompt_addon
 )
 from utils.llm.llm_state import ChatbotState
 from data.data_loader import load_approved_response_information
@@ -182,11 +183,20 @@ def violence_response_node(state: ChatbotState) -> Dict[str, object]:
     Returns:
         Dict[str, object]: A dictionary containing the generated response and related information.
     """
+    answers = "\n\n".join(state.get("answers", {}).values())
+    situation = state["situation"]
+
+    # Check if any of the conditions require police involvement
+    police_required = any(condition.police is True for condition in state.get("conditions", {}).values())
+    # If the situation involves a residential permit and police involvement is required, append the additional prompt
+    if situation.residential_permit is True and police_required:
+        answers = "\n\n".join(part for part in (answers, police_no_residential_permit_response_prompt_addon) if part)
+    
     prompt = ChatPromptTemplate.from_template(violence_response_prompt)
     response = (prompt | llm).invoke(
         {
             "messages": format_conversation(state["messages"]),
-            "answers": "\n\n".join(state.get("answers", {}).values()),
+            "answers": answers,
             "unknown_topics": _unknown_topics(state["situation"]),
             "uncertainty": state.get("clarification_reason") or "aucune",
             "suppress_clarification_question": True,

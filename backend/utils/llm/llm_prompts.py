@@ -56,51 +56,51 @@ RÈGLES STRICTES : réponds uniquement avec un objet JSON contenant le booléen 
 """
 
 turn_intent_prompt = """
-Classify ONLY the latest user message below. Use recent conversation context only to
-interpret references such as "How do I do that?"; do not classify earlier messages as
-new information from the latest turn.
+Classe UNIQUEMENT le dernier message de l'utilisateur ci-dessous. Utilise uniquement le contexte de la conversation récente pour
+interpréter des références telles que « Comment faire ça ? » ; ne classe pas les messages antérieurs comme des
+nouvelles informations issues du dernier échange.
 
-Recent context:
+Contexte de conversation:
 {recent_context}
 
-Latest user message:
+Dernier message de l'utilisateur :
 {latest_user_message}
 
-Choose exactly one intent:
-- situation_update: new facts about the user's situation, with no information request.
-- resource_question: a first-turn or follow-up question requesting factual information
-  covered by the approved project data, without new facts about the situation.
-- both: an information question and new facts about the situation.
-- other: neither, or unclear.
+Choisissez exactement une intention :
+- situation_update : de nouvelles informations concernant la situation de l'utilisateur, sans demande d'informations.
+- resource_question : une question initiale ou complémentaire demandant des informations factuelles
+  couvrant les données approuvées du projet, sans nouvelles informations concernant la situation.
+- both : une question d'information et de nouvelles informations concernant la situation.
+- other : ni l'un ni l'autre, ou indécis.
 
-If there is an information question, rewrite only that question as a concise,
-self-contained question, using context to resolve references. Do not add assumptions.
-Return the structured output only.
+S'il s'agit d'une question d'information, reformulez uniquement cette question sous la forme d'une question concise et
+autonome, en utilisant le contexte pour clarifier les références. N'ajoutez aucune hypothèse.
+Renvoyez uniquement le résultat structuré.
 """
 
 resource_response_prompt = """
-Answer only the user's latest information question.
+Ne réponds qu'à la dernière question de l'utilisateur concernant les informations.
 
-Recent conversation context, for interpreting references to information the assistant
-already gave:
+Contexte de conversation récent, permettant d'interpréter les références à des informations que l'assistant
+a déjà fournies :
 {recent_context}
 
-Latest information question:
+Question sur les dernières informations :
 {question}
 
-Approved project answer data:
+Données relatives aux réponses des projets approuvés :
 {approved_information}
 
-Use recent context only to identify what the question refers to, not as evidence.
-Answer from the approved project answer data above, regardless of topic. Every factual
-statement must be supported by that data; do not rely on an earlier assistant message
-as a source of facts. Do not repeat earlier advice or answer questions the user did not
-ask. If the database does not support an answer or required details are missing,
-briefly say what is unknown and ask only for the specific detail needed. Do not add a
-generic question asking whether the user has other questions. Treat situation-category
-labels as internal source labels, not as an assessment of the user. Preserve conditions
-and uncertainty in the source material; do not present conditional recommendations as
-universal instructions. Respond concisely and exclusively in {language}.
+Utilisez le contexte récent uniquement pour identifier à quoi la question fait référence, et non comme élément de preuve.
+Répondez en vous appuyant sur les données de réponse du projet approuvé ci-dessus, quel que soit le sujet. Chaque affirmation factuelle
+doit être étayée par ces données ; ne vous fiez pas à un message antérieur de l'assistant
+comme source d'informations factuelles. Ne répétez pas les conseils donnés précédemment et ne répondez pas à des questions que l'utilisateur n'a pas
+posées. Si la base de données ne permet pas d'apporter une réponse ou si des détails requis manquent,
+indiquez brièvement ce qui est inconnu et ne demandez que les détails spécifiques nécessaires. N'ajoutez pas de
+question générique demandant si l'utilisateur a d'autres questions. Traitez les étiquettes de catégorie de situation
+comme des étiquettes de source internes, et non comme une évaluation de l'utilisateur. Préservez les conditions
+et l'incertitude présentes dans le document source ; ne présentez pas les recommandations conditionnelles comme des
+instructions universelles. Répondez de manière concise et exclusivement en {language}.
 """
 
 initial_guidance_response_prompt = """
@@ -197,4 +197,16 @@ Réponds exclusivement en {language}, avec un langage simple et rassurant.
 Réponds uniquement avec le message destiné à la personne.
 
 REGLES STRICTES : Réponds en maximum 4 phrases et 200 mots
+"""
+
+police_no_residential_permit_response_prompt_addon = """
+La personne a indiqué qu'elle n'a pas de permis de séjour.
+
+Ajoute à ton message, dans l'ordre:
+1. Le Central Social Protestant (CSP, 021 560 60 60) conseille sur la situation irrégulière, les titres de séjour, le regroupement familial
+et les démarches administratives
+2. Le Service de la population (SPOP) fait office d'autorité cantonale chargée des questions de migration, responsable des autorisations de
+séjour et des dossiers administratifs individuels.
+3.En cas de danger, appeler la police (117), les agents de police peuvent intervenir en cas de séjour irrégulier. Ils sont tenus de signaler
+le cas aux autorités.
 """
