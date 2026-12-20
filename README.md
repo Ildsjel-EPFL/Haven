@@ -40,8 +40,8 @@ Some home-page text and controls are still prototype placeholders. The
 emergency-housing and legal-guide buttons do not currently open resources; the
 footer links for hotlines and clearing history are placeholders; and the
 displayed 1-800 telephone number is fixed rather than selected for the person's
-country. The chat's opening greeting also remains in French when another
-language is selected. Do not assume these controls connect to a local support
+country. The chat's opening greeting is translated through the selected
+interface language. Do not assume these controls connect to a local support
 service.
 Guidance in the response materials includes examples for Vaud, Switzerland, so
 people elsewhere should verify any service names or numbers before relying on
@@ -117,7 +117,7 @@ traces of a conversation. In the current prototype:
   backend also expires inactive conversation state after 30 minutes, checked
   once per minute. Restarting the backend clears its in-memory state as well.
   These actions do not erase earlier server logs or provider-side records.
-- Quick exit redirects the current tab to YouTube; camouflage changes the
+- Quick exit redirects the current tab to MeteoSwiss; camouflage changes the
   visible page. Neither action clears browser history, network records, or
   other traces, and neither guarantees that another person cannot see the
   activity.
@@ -295,7 +295,8 @@ only the intended product behavior.
 1. The chat component trims the text and ignores an empty message or a second
    send while the first is still in progress. It immediately adds the person's
    message to the page and sends JSON containing `message`, `language`, and
-   `session_id` to `http://localhost:8000/chat`.
+   `session_id` to the relative `/chat` endpoint. Vite proxies this endpoint to
+   `http://127.0.0.1:8000/chat` during local development.
 2. FastAPI validates the JSON using `ChatRequest`. If the language code is not
    in its supported-language map, the endpoint uses French. The endpoint
    creates a LangChain `HumanMessage`, invokes the graph with the submitted
@@ -443,6 +444,14 @@ harassment, and interference with work. A selected condition means that its
 material is offered to the response-writing model; it does not mean that a
 human assessed or approved the action for that person.
 
+When a `Situation.residential_permit` field is `true` and at least one
+evaluated `Condition.police` field is `true`, the violence response also
+receives an additional permit-specific guideline. It explains the CSP and SPOP
+resources, access to police protection regardless of residence status, and
+the fact that police officers may have to report knowledge of an irregular
+stay. This is additional generated guidance, not a guarantee of legal or
+administrative advice.
+
 The 24 Boolean fields in `Condition` are `police`, `pack_your_things`,
 `leave_home`, `gather_docs`, `preserve_evidence`, `medical_report`,
 `counselling_support_group`, `trusted_person`, `neighbour`, `lavi`,
@@ -554,7 +563,7 @@ prevent the deletion request from reaching the backend; the 30-minute idle
 expiry is the fallback for that in-memory state.
 
 The camouflage control changes the page title, favicon, and visible content to
-a recipe page. Quick exit navigates the tab to YouTube; pressing Escape twice
+a recipe page. Quick exit navigates the tab to MeteoSwiss; pressing Escape twice
 within half a second triggers the same navigation. These are front-end display
 behaviors, not security or deletion mechanisms. The checklist is also
 front-end-only: opening it resets its checkboxes, and no checklist state is

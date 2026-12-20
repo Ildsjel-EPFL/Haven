@@ -200,13 +200,9 @@ REGLES STRICTES : Réponds en maximum 4 phrases et 200 mots
 """
 
 police_no_residential_permit_response_prompt_addon = """
-La personne a indiqué qu'elle n'a pas de permis de séjour.
-
-Ajoute à ton message, dans l'ordre:
-1. Le Central Social Protestant (CSP, 021 560 60 60) conseille sur la situation irrégulière, les titres de séjour, le regroupement familial
-et les démarches administratives
-2. Le Service de la population (SPOP) fait office d'autorité cantonale chargée des questions de migration, responsable des autorisations de
-séjour et des dossiers administratifs individuels.
-3.En cas de danger, appeler la police (117), les agents de police peuvent intervenir en cas de séjour irrégulier. Ils sont tenus de signaler
-le cas aux autorités.
+Vous avez le droit d'être protégé·e et accompagné·e face aux violences que vous subissez.
+- Le Centre social protestant (CSP : 021 560 60 60) peut vous écouter et vous conseiller en toute confidentialité sur votre situation administrative, les possibilités de régularisation, les titres de séjour, le regroupement familial et les démarches à entreprendre.
+- Le Service de la population (SPOP) est l'autorité cantonale chargée des questions de migration. Il est notamment responsable du traitement des demandes d'autorisation de séjour et du suivi des dossiers administratifs individuels.
+- Si vous êtes en danger, appelez la police au 117. La police est avant tout là pour vous venir en aide, vous protéger et assurer votre sécurité, même si vous ne disposez pas d'un permis de séjour. Il est toutefois important que vous sachiez que les agent·es de police sont tenu·es de signaler une situation de séjour irrégulier dont ils ou elles ont connaissance aux autorités compétentes. Je comprends que cela puisse susciter des inquiétudes, mais votre sécurité reste la priorité. 
+Vous n'avez pas à subir des violences par crainte des conséquences liées à votre statut de séjour. Des professionnel·les sont là pour vous accompagner, vous aider à comprendre vos droits et envisager avec vous les solutions adaptées à votre situation, à votre rythme.
 """
