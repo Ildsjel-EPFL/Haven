@@ -1,79 +1,110 @@
-%%{init: {"themeVariables": {"fontSize": "20px"}, "flowchart": {"nodeSpacing": 24, "rankSpacing": 30, "padding": 10}}}%%
-flowchart LR
-    subgraph web["1. Website and visitor"]
+%%{init: {"theme": "base", "themeVariables": {"fontSize": "18px", "lineColor": "#4b5563", "primaryTextColor": "#172033", "primaryColor": "#eef2ff", "primaryBorderColor": "#5267a8", "secondaryColor": "#f4f7fb", "tertiaryColor": "#fff7ed"}, "flowchart": {"nodeSpacing": 28, "rankSpacing": 34, "curve": "basis", "padding": 14}}}%%
+flowchart TD
+    subgraph web["Visitor interface"]
         direction TB
-        A["Open Haven and choose<br/>one of 13 languages"]
-        B["Enter or continue a chat"]
-        X["Quick exit or<br/>camouflage view"]
-        A --> B
+        A["Open Haven"]
+        B["Choose one of 13 languages"]
+        C["Enter or continue a chat"]
+        X["Camouflage view or quick exit"]
+        A --> B --> C
         A --> X
     end
 
-    subgraph request["2. Request and thread state"]
+    subgraph api["FastAPI request"]
         direction TB
-        C["Send message, language,<br/>and browser-generated session ID"]
-        D["FastAPI validates request<br/>and maps language"]
-        E["LangGraph restores state<br/>using the ID as thread_id"]
-        F["Conversation state stays in<br/>process memory; distinct IDs<br/>have separate thread state"]
-        C --> D --> E --> F
+        D["Send message, language,<br/>and browser-generated session ID"]
+        E["Validate the request<br/>and map the language"]
+        F["Acquire the thread lock<br/>and restore LangGraph state"]
+        D --> E --> F
     end
 
-    subgraph intent["3. Latest-turn routing"]
+    subgraph intent["Latest-turn intent"]
         direction TB
-        G["Apertus-large via EPFL RCP<br/>classifies the latest message;<br/>up to six earlier messages<br/>only resolve references"]
-        H{"Information-only<br/>question?"}
-        I["Answer from maintained<br/>information in Réponses.tsv"]
-        J["Assess full conversation<br/>against the violence criteria"]
+        G["Apertus-large via RCP<br/>with structured output"]
+        H{"Intent classification"}
+        I["Resource question"]
+        J["Situation update / both / other"]
         G --> H
-        H -->|Yes| I
-        H -->|No: situation, unclear,<br/>or mixed turn| J
+        H -->|Resource only| I
+        H -->|Other intent| J
     end
 
-    subgraph assessment["4. Situation and action assessment"]
+    subgraph info["Approved information route"]
         direction TB
-        K{"Violence category<br/>identified?"}
-        L["Evaluate applicable action<br/>conditions for each category;<br/>select matching response data"]
-        M{"Conflict identified?"}
-        N{"Clarification needed and<br/>fewer than two follow-up rounds?"}
-        O["Clarification response:<br/>cautious initial support and<br/>one focused question, then up<br/>to two further follow-ups"]
-        P["Generate conflict response"]
-        Q["Generate general response"]
-        J --> K
-        K -->|Yes| L
-        K -->|No| M
-        M -->|Yes| N
-        M -->|No| Q
-        N -->|Yes| O
-        N -->|No| P
+        K["Find the recent context<br/>and rephrased question"]
+        L["Read non-empty entries in<br/>Réponses.tsv"]
+        M["Generate a focused answer<br/>or state missing information"]
+        K --> L --> M
     end
 
-    subgraph reply["5. Response"]
+    subgraph assess["Situation assessment"]
         direction TB
-        R["Generate violence response<br/>in the selected language"]
-        S{"Original turn also contained<br/>an information question?"}
-        T["Answer the additional question<br/>from Réponses.tsv"]
-        U["Combine situation response<br/>and information answer"]
-        V["Return and display one reply;<br/>visitor may continue the thread"]
-        R --> S
-        S -->|Yes| T --> U --> V
-        S -->|No| V
+        N["Evaluate the full conversation<br/>with violence criteria"]
+        O{"One or more violence types?"}
+        P["PHY / SEX / ECO:<br/>evaluate criteria in one call each"]
+        Q["PSY:<br/>evaluate 24 action fields one at a time"]
+        R{"Skip blank or sentinel PSY cells"}
+        S["Select matching TSV answer material"]
+        N --> O
+        O -->|PHY / SEX / ECO| P
+        O -->|PSY| Q
+        Q --> R --> S
+        P --> S
     end
 
-    PRIV["The browser-generated thread ID is not an authenticated identity. Explicit deletion and a 30-minute idle expiry clear Haven's in-memory state; page-exit deletion is best-effort, and restart clears all threads."]
-    SAFETY["No dedicated emergency-priority route exists in the current workflow; verify safety-critical routing before real-world deployment."]
-    EXT["Earlier host logs and provider or infrastructure retention are not erased by thread deletion and require separate review."]
+    subgraph route["Response route"]
+        direction TB
+        T{"Conflict without violence?"}
+        U{"Clarification needed and<br/>fewer than two follow-up rounds?"}
+        V["Clarification: support +<br/>one focused question"]
+        W["Conflict response"]
+        X1["General response"]
+        Y["Violence response<br/>from selected approved material"]
+        T -->|Yes| U
+        T -->|No| X1
+        U -->|Yes| V
+        U -->|No| W
+        O -->|No| T
+        S --> Y
+    end
 
-    B --> C
+    subgraph response["Reply assembly"]
+        direction TB
+        Z["Generate concise text<br/>in the selected language"]
+        AA{"Mixed turn or<br/>resource-only?"}
+        AB["Combine situation and<br/>information answers"]
+        AC["Return the single reply"]
+        Z --> AA
+        AA -->|Mixed| AB --> AC
+        AA -->|Resource only| AC
+        AA -->|Situation only| AC
+    end
+
+    C --> D
     F --> G
-    L --> R
-    O --> S
-    P --> S
-    Q --> S
-    I --> V
-    V -. "Visitor replies; same thread continues" .-> B
-    C -. "Operational boundary" .-> PRIV
-    G -. "Service boundary" .-> EXT
-    J -. "Safety limitation" .-> SAFETY
+    J --> N
+    I --> K
+    M --> AC
+    V --> Z
+    W --> Z
+    X1 --> Z
+    Y --> Z
+    AC -. "Continue using the same thread" .-> C
 
-    classDef note fill:#fff8e6,stroke:#9a6b00;
-    class PRIV,SAFETY,EXT note;
+    N1["Session state is in-memory only.<br/>The thread ID is not authentication."]
+    N2["No dedicated emergency-priority route.<br/>Safety-critical behavior needs expert review."]
+    N3["Deletion does not erase host logs,<br/>provider records, or infrastructure records."]
+    F -.-> N1
+    N -.-> N2
+    D -.-> N3
+
+    classDef interface fill:#eef2ff,stroke:#5267a8,stroke-width:2px;
+    classDef request fill:#f4f7fb,stroke:#5267a8,stroke-width:2px;
+    classDef model fill:#fff7ed,stroke:#c56b20,stroke-width:2px;
+    classDef result fill:#edf7f0,stroke:#3b7a57,stroke-width:2px;
+    classDef note fill:#fff8e6,stroke:#9a6b00,stroke-width:1.5px;
+    class A,B,C,X interface;
+    class D,E,F,G,H,I,J,K,L,N,O,P,Q,R,T,U request;
+    class V,W,X1,Y,Z,AB model;
+    class M,S,AC result;
+    class N1,N2,N3 note;
