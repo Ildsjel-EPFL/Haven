@@ -466,6 +466,17 @@ export default function App() {
             />
             </ul>
           </div>
+          <div className="bg-gray-100 p-5 sm:p-6 rounded-xl mt-6">
+            <h2 className="text-xl sm:text-2xl font-serif mb-4">{t("camouflage_page.steps")}</h2>
+            <ol className="list-decimal pl-5 space-y-2 text-gray-700 text-sm sm:text-base">
+              <Trans
+                i18nKey="camouflage_page.steps_list"
+                components={{
+                  li: <li />
+                }}
+              />
+            </ol>
+          </div>
         </main>
       </div>
     )

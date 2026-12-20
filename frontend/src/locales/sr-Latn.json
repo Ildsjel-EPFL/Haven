@@ -16,6 +16,8 @@
     "recipe_description": "Ova jednostavna večera radnim danom je savršena kada nemate puno vremena, ali želite nešto ukusno i utešno.",
     "ingredients": "Sastojci",
     "ingredients_list": "<li>500g pene testenine</li><li>2 šolje čeri paradajza</li><li>1/2 šolje pavlake za kuvanje</li><li>Svež bosiljak</li><li>2 čena belog luka, sitno iseckana</li>",
+    "steps": "Koraci",
+    "steps_list": "<li>Skuvajte testeninu prema uputstvu na pakovanju.</li><li>Zagrejte paradajz i beli luk u tiganju.</li><li>Dodajte pavlaku i oceđenu testeninu.</li><li>Pospite svežim bosiljkom i poslužite.</li>",
     "view_label": "Kamuflažni prikaz",
     "leave_view": "Napusti prikaz",
     "back": "Nazad"

@@ -1,0 +1,27 @@
+%%{init: {"theme": "base", "themeVariables": {"fontSize": "18px", "lineColor": "#4b5563", "primaryTextColor": "#172033", "primaryColor": "#eef2ff", "primaryBorderColor": "#5267a8", "secondaryColor": "#f4f7fb", "tertiaryColor": "#fff7ed"}, "flowchart": {"nodeSpacing": 28, "rankSpacing": 36, "curve": "basis", "padding": 14}}}%%
+flowchart LR
+    A["User message"] --> B{"Intent?"}
+    B -->|Information only| C["Answer from<br/>approved information"]
+    B -->|Situation or other| D["Assess situation;<br/>prepare response"]
+    B -->|Both| E["Assess situation;<br/>prepare situation-response draft"]
+    E --> F["Combine with approved<br/>factual information"]
+    F --> G{"≤4 sentences<br/>and ≤200 words?"}
+    G -->|Yes| H["Return one reply"]
+    G -->|No| I["Revise once;<br/>check again"]
+    I -->|Within limits| H
+    I -->|Over limit in production| J["Return reply;<br/>log warning"]
+    I -. "Over limit in test mode" .-> K["Raise an error<br/>(test only)"]
+    C --> H
+    D --> H
+
+    classDef start fill:#eef2ff,stroke:#5267a8,stroke-width:2px;
+    classDef route fill:#f4f7fb,stroke:#5267a8,stroke-width:2px;
+    classDef guidance fill:#fff7ed,stroke:#c56b20,stroke-width:2px;
+    classDef result fill:#edf7f0,stroke:#3b7a57,stroke-width:2px;
+    classDef error fill:#fff1f0,stroke:#b42318,stroke-width:2px;
+    class A start;
+    class B,G route;
+    class C,D,E,F,I guidance;
+    class H result;
+    class K error;
+    class J result;

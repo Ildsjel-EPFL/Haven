@@ -16,6 +16,8 @@
     "recipe_description": "Questa cena facile infrasettimanale è perfetta quando hai poco tempo ma desideri qualcosa di confortante.",
     "ingredients": "Ingredienti",
     "ingredients_list": "<li>500g di pasta penne</li><li>2 tazze di pomodorini</li><li>1/2 tazza di panna fresca</li><li>Basilico fresco</li><li>2 spicchi d'aglio, tritati</li>",
+    "steps": "Passaggi",
+    "steps_list": "<li>Cuoci la pasta seguendo le istruzioni sulla confezione.</li><li>Scalda i pomodorini e l'aglio in una padella.</li><li>Aggiungi la panna e la pasta scolata.</li><li>Completa con basilico fresco e servi.</li>",
     "view_label": "Vista Camuffamento",
     "leave_view": "Esci dalla vista",
     "back": "Indietro"

@@ -16,6 +16,8 @@
     "recipe_description": "Ova jednostavna večera radnim danom savršena je kada ste u stisci s vremenom, ali žudite za nečim utješnim.",
     "ingredients": "Sastojci",
     "ingredients_list": "<li>500g penne tjestenine</li><li>2 šalice cherry rajčica</li><li>1/2 šalice vrhnja za kuhanje</li><li>Svježi bosiljak</li><li>2 češnja češnjaka, sitno nasjeckana</li>",
+    "steps": "Koraci",
+    "steps_list": "<li>Skuhajte tjesteninu prema uputama na pakiranju.</li><li>Zagrijte rajčice i češnjak u tavi.</li><li>Dodajte vrhnje i ocijeđenu tjesteninu.</li><li>Pospite svježim bosiljkom i poslužite.</li>",
     "view_label": "Kamuflažni prikaz",
     "leave_view": "Napusti prikaz",
     "back": "Natrag"

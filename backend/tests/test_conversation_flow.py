@@ -1,3 +1,4 @@
+import os
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -12,6 +13,8 @@ from response import response as response_nodes
 from utils.classes import Condition, Situation
 from utils.graph import build_graph, route_after_classification
 from utils.llm.llm_prompts import (
+    combined_response_prompt,
+    combined_response_revision_prompt,
     clarification_response_prompt,
     initial_guidance_response_prompt,
     resource_response_prompt,
@@ -740,11 +743,13 @@ class ConversationFlowTests(unittest.TestCase):
         class ContentPrompt(FakePrompt):
             def invoke(self, inputs):
                 self.captured.append((self.template, inputs))
-                content = (
-                    "Safety response for the new disclosure."
-                    if self.template == violence_response_prompt
-                    else "Verified contact information: call 142."
-                )
+                if self.template == violence_response_prompt:
+                    content = "Safety response for the new disclosure."
+                else:
+                    content = (
+                        "Safety response for the new disclosure. "
+                        "Verified contact information: call 142."
+                    )
                 return AIMessage(content=content)
 
         def create_prompt(template):
@@ -794,11 +799,156 @@ class ConversationFlowTests(unittest.TestCase):
         evaluate_conditions.assert_called_once()
         self.assertIn("Safety response for the new disclosure.", result["response"])
         self.assertIn("Verified contact information: call 142.", result["response"])
+        combined_calls = [
+            inputs
+            for template, inputs in captured
+            if template == combined_response_prompt
+        ]
+        self.assertEqual(len(combined_calls), 1)
+        self.assertEqual(
+            combined_calls[0]["situation_response"],
+            "Safety response for the new disclosure.",
+        )
+        self.assertEqual(
+            combined_calls[0]["safety_information"],
+            "Approved safety advice.",
+        )
         assistant_messages = [
             message for message in result["messages"] if isinstance(message, AIMessage)
         ]
         self.assertEqual(len(assistant_messages), 1)
         self.assertEqual(assistant_messages[0].content, result["response"])
+
+    def test_combined_response_is_revised_when_it_exceeds_the_limits(self):
+        captured = []
+        outputs = [
+            AIMessage(content=("word " * 201) + "."),
+            AIMessage(content="Safety guidance. Call 142 for support."),
+        ]
+
+        class LengthPrompt(FakePrompt):
+            def invoke(self, inputs):
+                self.captured.append((self.template, inputs))
+                return outputs.pop(0)
+
+        state = {
+            "messages": [
+                HumanMessage(content="My partner hit me. How do I contact LAVI?")
+            ],
+            "language": "English",
+            "turn_intent": "both",
+            "resource_question": "How do I contact LAVI?",
+            "response": "Safety guidance.",
+            "answers": {"PHY": "Approved safety advice."},
+        }
+
+        with (
+            patch.object(
+                response_nodes,
+                "load_approved_response_information",
+                return_value="Call 142 for support.",
+            ),
+            patch.object(
+                response_nodes.ChatPromptTemplate,
+                "from_template",
+                side_effect=lambda template: LengthPrompt(template, captured),
+            ),
+        ):
+            result = response_nodes.resource_response_node(state)
+
+        self.assertEqual(
+            [template for template, _ in captured],
+            [combined_response_prompt, combined_response_revision_prompt],
+        )
+        self.assertIn("Call 142 for support.", result["response"])
+        self.assertEqual(
+            captured[1][1]["draft_response"],
+            ("word " * 201) + ".",
+        )
+
+    def test_combined_response_limit_checker_enforces_both_thresholds(self):
+        self.assertFalse(response_nodes._response_within_limits(""))
+        self.assertTrue(
+            response_nodes._response_within_limits("word " * 200)
+        )
+        self.assertFalse(
+            response_nodes._response_within_limits("word " * 201)
+        )
+        self.assertTrue(
+            response_nodes._response_within_limits("One. Two. Three. Four.")
+        )
+        self.assertFalse(
+            response_nodes._response_within_limits("One. Two. Three. Four. Five.")
+        )
+
+    def test_combined_response_fails_explicitly_if_revision_stays_over_limit(self):
+        captured = []
+        oversized_response = ("word " * 201) + "."
+
+        class OversizedPrompt(FakePrompt):
+            def invoke(self, inputs):
+                self.captured.append((self.template, inputs))
+                return AIMessage(content=oversized_response)
+
+        state = {
+            "messages": [HumanMessage(content="A situation and a question.")],
+            "language": "English",
+            "turn_intent": "both",
+            "resource_question": "Where can I get help?",
+        }
+
+        with (
+            patch.dict(os.environ, {"HAVEN_ENV": "test"}),
+            patch.object(
+                response_nodes,
+                "load_approved_response_information",
+                return_value="Approved information.",
+            ),
+            patch.object(
+                response_nodes.ChatPromptTemplate,
+                "from_template",
+                side_effect=lambda template: OversizedPrompt(template, captured),
+            ),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "exceeds the limit"):
+                response_nodes.resource_response_node(state)
+
+        self.assertEqual(len(captured), 2)
+
+    def test_combined_response_returns_over_limit_in_production(self):
+        captured = []
+        oversized_response = ("word " * 201) + "."
+
+        class OversizedPrompt(FakePrompt):
+            def invoke(self, inputs):
+                self.captured.append((self.template, inputs))
+                return AIMessage(content=oversized_response)
+
+        state = {
+            "messages": [HumanMessage(content="A situation and a question.")],
+            "language": "English",
+            "turn_intent": "both",
+            "resource_question": "Where can I get help?",
+        }
+
+        with (
+            patch.dict(os.environ, {"HAVEN_ENV": "production"}),
+            patch.object(
+                response_nodes,
+                "load_approved_response_information",
+                return_value="Approved information.",
+            ),
+            patch.object(
+                response_nodes.ChatPromptTemplate,
+                "from_template",
+                side_effect=lambda template: OversizedPrompt(template, captured),
+            ),
+        ):
+            with self.assertLogs(response_nodes.logger, level="WARNING") as logs:
+                result = response_nodes.resource_response_node(state)
+
+        self.assertEqual(result["response"], oversized_response)
+        self.assertIn("exceeds the limit", logs.output[0])
 
     def test_empty_resource_data_is_passed_as_unknown_not_filled_in(self):
         captured = []

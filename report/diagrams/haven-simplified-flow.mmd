@@ -2,27 +2,35 @@
 flowchart TD
     A["Visitor opens Haven"]
     B["Visitor sends a message"]
-    C{"Is the message<br/>asking for information?"}
-    D["Answer from the<br/>approved information"]
+    C{"Classify the latest message"}
+    D["Answer using approved information"]
     E["Assess the situation"]
-    F{"Does it involve<br/>violence?"}
-    G["Choose relevant guidance"]
-    H["Give a conflict or<br/>general response"]
-    I["Write the reply"]
-    J["Visitor receives the reply"]
+    F["Choose a safety, conflict,<br/>clarification, or general response"]
+    G["Prepare the situation-response draft"]
+    H["Combine the situation response and factual answer<br/>in one reply"]
+    I{"Within 4 sentences<br/>and 200 words?"}
+    J["Return the reply"]
+    K["Revise once and check again"]
+    L["Return the reply<br/>and log a warning"]
+    M["Raise an error<br/>(test only)"]
 
     A --> B --> C
-    C -->|Yes| D --> J
-    C -->|No| E --> F
-    F -->|Yes| G --> I
-    F -->|No| H --> I
-    I --> J
+    C -->|Information only| D --> J
+    C -->|Situation update or other| E --> F --> J
+    C -->|Both| E --> G --> H --> I
+    I -->|Yes| J
+    I -->|No| K
+    K -->|Within limits| J
+    K -->|Over limit in production| L
+    K -. "Over limit in test mode" .-> M
 
     classDef start fill:#eef2ff,stroke:#5267a8,stroke-width:2px;
     classDef route fill:#f4f7fb,stroke:#5267a8,stroke-width:2px;
     classDef guidance fill:#fff7ed,stroke:#c56b20,stroke-width:2px;
     classDef result fill:#edf7f0,stroke:#3b7a57,stroke-width:2px;
+    classDef error fill:#fff1f0,stroke:#b42318,stroke-width:2px;
     class A,B start;
-    class C,E,F route;
-    class D,G,H,I guidance;
-    class J result;
+    class C,I route;
+    class D,F,G,H,K guidance;
+    class J,L result;
+    class M error;

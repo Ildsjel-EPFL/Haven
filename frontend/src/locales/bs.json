@@ -16,6 +16,8 @@
     "recipe_description": "Ova jednostavna večera radnim danom savršena je kada nemate puno vremena, ali želite nešto utješno.",
     "ingredients": "Sastojci",
     "ingredients_list": "<li>500g penne tjestenine</li><li>2 šolje cherry paradajza</li><li>1/2 šolje vrhnja za kuhanje</li><li>Svježi bosiljak</li><li>2 čehna bijelog luka, sitno isjeckana</li>",
+    "steps": "Koraci",
+    "steps_list": "<li>Skuvajte tjesteninu prema uputstvu na pakovanju.</li><li>Na tiganju zagrijte paradajz i bijeli luk.</li><li>Dodajte pavlaku i ocijeđenu tjesteninu.</li><li>Dodajte svježi bosiljak i poslužite.</li>",
     "view_label": "Kamuflažni prikaz",
     "leave_view": "Napusti prikaz",
     "back": "Nazad"

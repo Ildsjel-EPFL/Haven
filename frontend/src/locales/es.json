@@ -16,6 +16,8 @@
     "recipe_description": "Esta cena fácil para entre semana es perfecta cuando tienes poco tiempo pero te apetece algo reconfortante.",
     "ingredients": "Ingredientes",
     "ingredients_list": "<li>500g de pasta penne</li><li>2 tazas de tomates cherry</li><li>1/2 taza de nata espesa</li><li>Albahaca fresca</li><li>2 dientes de ajo, picados</li>",
+    "steps": "Pasos",
+    "steps_list": "<li>Cocina la pasta según las instrucciones del paquete.</li><li>Calienta los tomates y el ajo en una sartén.</li><li>Añade la nata y la pasta escurrida.</li><li>Cubre con albahaca fresca y sirve.</li>",
     "view_label": "Vista de Camuflaje",
     "leave_view": "Salir de la vista",
     "back": "Volver"

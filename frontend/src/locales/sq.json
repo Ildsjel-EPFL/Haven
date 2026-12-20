@@ -16,6 +16,8 @@
     "recipe_description": "Kjo darkë e lehtë gjatë javës është perfekte kur keni pak kohë, por dëshironi diçka të shijshme.",
     "ingredients": "Përbërësit",
     "ingredients_list": "<li>500g makarona penne</li><li>2 gota domate qershi</li><li>1/2 gotë pana</li><li>Borzilok i freskët</li><li>2 thelpinj hudhër, të grira</li>",
+    "steps": "Hapat",
+    "steps_list": "<li>Gatuaj makaronat sipas udhëzimeve të paketimit.</li><li>Skuq domatet dhe hudhrën në një tigan.</li><li>Shto panën dhe makaronat e kulluara.</li><li>Shto borzilok të freskët dhe serviro.</li>",
     "view_label": "Pamja e Kamuflimit",
     "leave_view": "Dil nga pamja",
     "back": "Kthehu"

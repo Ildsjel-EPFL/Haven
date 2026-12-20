@@ -16,6 +16,8 @@
     "recipe_description": "Bu kolay hafta içi akşam yemeği, zamanınız kısıtlı olduğunda ancak rahatlatıcı bir şeyler canınız çektiğinde mükemmeldir.",
     "ingredients": "Malzemeler",
     "ingredients_list": "<li>500g penne makarna</li><li>2 su bardağı çeri domates</li><li>1/2 su bardağı krema</li><li>Taze fesleğen</li><li>2 diş sarımsak, ince doğranmış</li>",
+    "steps": "Adımlar",
+    "steps_list": "<li>Makarna paketinin talimatlarına göre pişirin.</li><li>Domatesleri ve sarımsağı bir tavada pişirin.</li><li>Kremayı ve süzülmüş makarnayı ekleyin.</li><li>Taze fesleğenle süsleyip servis edin.</li>",
     "view_label": "Kamuflaj Görünümü",
     "leave_view": "Görünümden çık",
     "back": "Geri"

@@ -16,6 +16,8 @@
     "recipe_description": "This easy weeknight dinner is perfect when you're short on time but craving something comforting.",
     "ingredients": "Ingredients",
     "ingredients_list": "<li>500g penne pasta</li><li>2 cups cherry tomatoes</li><li>1/2 cup heavy cream</li><li>Fresh basil</li><li>2 cloves garlic, minced</li>",
+    "steps": "Steps",
+    "steps_list": "<li>Cook the pasta according to the package instructions.</li><li>Heat the tomatoes and garlic in a pan.</li><li>Add the cream and drained pasta.</li><li>Top with fresh basil and serve.</li>",
     "view_label": "Camouflage View",
     "leave_view": "Leave view",
     "back": "Back"

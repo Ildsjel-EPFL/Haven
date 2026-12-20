@@ -16,6 +16,8 @@
     "recipe_description": "Dieses einfache Abendessen unter der Woche ist perfekt, wenn Sie wenig Zeit haben, sich aber nach etwas Wohltuendem sehnen.",
     "ingredients": "Zutaten",
     "ingredients_list": "<li>500g Penne-Nudeln</li><li>2 Tassen Kirschtomaten</li><li>1/2 Tasse Schlagsahne</li><li>Frisches Basilikum</li><li>2 Knoblauchzehen, gehackt</li>",
+    "steps": "Schritte",
+    "steps_list": "<li>Die Nudeln nach Packungsanleitung kochen.</li><li>Die Tomaten und den Knoblauch in einer Pfanne erhitzen.</li><li>Die Sahne und die abgegossenen Nudeln hinzufügen.</li><li>Mit frischem Basilikum garnieren und servieren.</li>",
     "view_label": "Tarnansicht",
     "leave_view": "Ansicht verlassen",
     "back": "Zurück"

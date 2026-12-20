@@ -1,3 +1,6 @@
+import logging
+import os
+import re
 from langchain_core.messages import AIMessage
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableConfig
@@ -12,6 +15,8 @@ from utils.llm.llm_config import llm
 from utils.llm.llm_helper import condition_answer_concatenation, format_conversation
 from utils.llm.llm_prompts import (
     clarification_response_prompt,
+    combined_response_prompt,
+    combined_response_revision_prompt,
     conflict_response_prompt,
     general_response_prompt,
     initial_guidance_response_prompt,
@@ -21,6 +26,26 @@ from utils.llm.llm_prompts import (
 )
 from utils.llm.llm_state import ChatbotState
 from data.data_loader import load_approved_response_information
+
+MAX_RESPONSE_SENTENCES = 4
+MAX_RESPONSE_WORDS = 200
+logger = logging.getLogger(__name__)
+
+
+def _response_within_limits(content: str) -> bool:
+    if not content.strip():
+        return False
+
+    words = re.findall(r"\b[\w]+(?:[’'-][\w]+)*\b", content, flags=re.UNICODE)
+    sentence_parts = re.split(
+        r"[.!?…؟。！？]+(?:[\"'’”»)\]]*)?(?=\s|$)",
+        content.strip(),
+    )
+    sentences = sum(bool(part.strip()) for part in sentence_parts)
+    return (
+        len(words) <= MAX_RESPONSE_WORDS
+        and sentences <= MAX_RESPONSE_SENTENCES
+    )
 
 
 def _response_update(content: str, questions: List[str], state: ChatbotState) -> Dict[str, object]:
@@ -205,7 +230,7 @@ def violence_response_node(state: ChatbotState) -> Dict[str, object]:
     )
     return _response_update(response.content, [], state)
 
-def resource_response_node(state: ChatbotState) -> Dict[str, AIMessage]:
+def resource_response_node(state: ChatbotState) -> Dict[str, object]:
     """
     Generates a response for the resource node based on the current state of the chatbot.
     
@@ -215,18 +240,51 @@ def resource_response_node(state: ChatbotState) -> Dict[str, AIMessage]:
     Returns:
         Dict[str, AIMessage]: A dictionary containing the generated response and related information.
     """
-    prompt = ChatPromptTemplate.from_template(resource_response_prompt)
-    response = (prompt | llm).invoke(
-        {
-            "recent_context": state.get("resource_context", ""),
+    if state.get("turn_intent") == "both":
+        inputs = {
+            "messages": format_conversation(state["messages"]),
+            "situation_response": state.get("response", ""),
+            "safety_information": "\n\n".join(state.get("answers", {}).values()),
             "question": state["resource_question"],
             "approved_information": load_approved_response_information(),
             "language": state["language"],
         }
-    )
-    content = response.content.strip()
-    if state.get("turn_intent") == "both" and state.get("response"):
-        content = f"{state['response']}\n\n{content}"
+        prompt = ChatPromptTemplate.from_template(combined_response_prompt)
+        content = (prompt | llm).invoke(inputs).content.strip()
+
+        if not _response_within_limits(content):
+            revision_prompt = ChatPromptTemplate.from_template(
+                combined_response_revision_prompt
+            )
+            revision_inputs = {
+                **inputs,
+                "draft_response": content,
+            }
+            content = (revision_prompt | llm).invoke(revision_inputs).content.strip()
+
+        if not _response_within_limits(content):
+            error_message = (
+                "The combined response exceeds the limit of "
+                f"{MAX_RESPONSE_SENTENCES} sentences and {MAX_RESPONSE_WORDS} words "
+                "after one revision attempt."
+            )
+            if os.getenv("HAVEN_ENV", "").strip().casefold() == "test":
+                raise RuntimeError(error_message)
+            logger.warning(
+                "%s Returning the generated response despite exceeding the limits.",
+                error_message,
+            )
+    else:
+        prompt = ChatPromptTemplate.from_template(resource_response_prompt)
+        response = (prompt | llm).invoke(
+            {
+                "recent_context": state.get("resource_context", ""),
+                "question": state["resource_question"],
+                "approved_information": load_approved_response_information(),
+                "language": state["language"],
+            }
+        )
+        content = response.content.strip()
 
     return {
         "response": content,

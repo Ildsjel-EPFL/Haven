@@ -16,6 +16,8 @@
     "recipe_description": "Ce dîner de semaine facile est parfait lorsque vous manquez de temps mais que vous avez envie de quelque chose de réconfortant.",
     "ingredients": "Ingrédients",
     "ingredients_list": "<li>500g de pâtes penne</li><li>2 tasses de tomates cerises</li><li>1/2 tasse de crème épaisse</li><li>Basilic frais</li><li>2 gousses d'ail, émincées</li>",
+    "steps": "Étapes",
+    "steps_list": "<li>Faire cuire les pâtes selon les instructions du paquet.</li><li>Faire revenir les tomates et l'ail dans une poêle.</li><li>Ajouter la crème et les pâtes égouttées.</li><li>Ajouter le basilic frais et servir.</li>",
     "view_label": "Vue Camouflage",
     "leave_view": "Quitter la vue",
     "back": "Retour"

@@ -101,6 +101,70 @@ question générique demandant si l'utilisateur a d'autres questions. Traitez le
 comme des étiquettes de source internes, et non comme une évaluation de l'utilisateur. Préservez les conditions
 et l'incertitude présentes dans le document source ; ne présentez pas les recommandations conditionnelles comme des
 instructions universelles. Répondez de manière concise et exclusivement en {language}.
+
+REGLES STRICTES : Réponds en maximum 4 phrases et 200 mots.
+"""
+
+combined_response_prompt = """
+Rédige une seule réponse au dernier message de l'utilisateur, qui contient à la fois
+une information sur sa situation et une question factuelle.
+
+Conversation :
+{messages}
+
+Réponse de sécurité actuelle à condenser, et non à répéter intégralement :
+{situation_response}
+
+Conseils de sécurité approuvés :
+{safety_information}
+
+Question factuelle :
+{question}
+
+Informations factuelles approuvées :
+{approved_information}
+
+Réponds aux deux aspects dans un message cohérent. Préserve le soutien utile et les
+précisions de sécurité pertinentes de la réponse actuelle, puis réponds clairement à
+la question factuelle. Ne répète pas les mêmes informations. N'ajoute aucun conseil
+de sécurité ni fait qui ne soit étayé par la conversation ou les données approuvées.
+Pour la réponse factuelle, utilise uniquement les informations factuelles approuvées ;
+si elles ne permettent pas de répondre, indique brièvement ce qui est inconnu.
+Traite les étiquettes de catégorie comme des étiquettes internes, pas comme une
+évaluation de la personne. Préserve les conditions et incertitudes des sources.
+Réponds exclusivement en {language}, de manière concise et avec un langage simple.
+Réponds uniquement avec le message destiné à la personne.
+
+Si c'est le premier message de la personne, ajoute une question pour savoir si la
+personne a d'autres questions ou préoccupations, dans le but d'ouvrir la conversation.
+
+REGLES STRICTES : Réponds en maximum 4 phrases et 200 mots.
+"""
+
+combined_response_revision_prompt = """
+Raccourcis le brouillon ci-dessous pour qu'il respecte strictement les limites de
+maximum 4 phrases et 200 mots. Préserve les informations de sécurité pertinentes et
+la réponse à la question factuelle. N'ajoute aucun fait.
+
+Conversation :
+{messages}
+
+Conseils de sécurité approuvés :
+{safety_information}
+
+Question factuelle :
+{question}
+
+Informations factuelles approuvées :
+{approved_information}
+
+Brouillon à raccourcir :
+{draft_response}
+
+Si c'est le premier message de la personne, ajoute une question pour savoir si la
+personne a d'autres questions ou préoccupations, dans le but d'ouvrir la conversation.
+
+Réponds exclusivement en {language}, uniquement avec le message destiné à la personne.
 """
 
 initial_guidance_response_prompt = """

@@ -16,6 +16,8 @@
     "recipe_description": "Este jantar fácil para os dias de semana é perfeito quando tem pouco tempo, mas deseja algo reconfortante.",
     "ingredients": "Ingredientes",
     "ingredients_list": "<li>500g de massa penne</li><li>2 chávenas de tomates cereja</li><li>1/2 chávena de natas</li><li>Manjericão fresco</li><li>2 dentes de alho picados</li>",
+    "steps": "Passos",
+    "steps_list": "<li>Cozinhe a massa conforme as instruções da embalagem.</li><li>Aqueça os tomates e o alho numa frigideira.</li><li>Adicione as natas e a massa escorrida.</li><li>Finalize com manjericão fresco e sirva.</li>",
     "view_label": "Vista de Camuflagem",
     "leave_view": "Sair da vista",
     "back": "Voltar"
